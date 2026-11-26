@@ -87,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const totalItems = modules.reduce((acc, m) => acc + m.items.length, 0);
 
   return (
-    <aside className="w-[260px] shrink-0 bg-[#0B0E15]/85 backdrop-blur-md border-r border-white/[0.06] flex flex-col justify-between h-screen sticky top-0 select-none z-20">
+    <aside className="w-65 shrink-0 bg-[#0B0E15]/85 backdrop-blur-md border-r border-white/6 flex flex-col justify-between h-screen sticky top-0 select-none z-20">
       {/* Brand & Top Status */}
       <div className="p-4 space-y-3.5 overflow-y-auto">
         {/* Hàng đầu: Logo + Meya Debloat trọn 1 dòng + badge v0.1.0 */}
@@ -100,13 +100,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               Meya Debloat
             </span>
           </div>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400 border border-white/[0.08] shrink-0">
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/6 text-slate-400 border border-white/8 shrink-0">
             v0.1.0
           </span>
         </div>
 
         {/* Hàng trạng thái: Admin + Chế độ chạy chuẩn song ngữ */}
-        <div className="flex items-center gap-2 pt-2 border-t border-white/[0.06]">
+        <div className="flex items-center gap-2 pt-2 border-t border-white/6">
           {/* Admin badge */}
           {isAdmin ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -116,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ) : (
             <button
               onClick={onOpenAdminModal}
-              className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/20 transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/20 transition-all active:scale-98"
               title={lang === 'vi' ? 'Bấm để khởi động lại với quyền Quản trị' : 'Click to elevate to Admin'}
             >
               <ShieldAlert className="w-3 h-3" />
@@ -157,23 +157,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`relative w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.985] ${
                 currentTab === 'debloat' && activeModuleId === null
                   ? 'bg-sky-500/10 text-white border border-sky-500/30 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/4'
               }`}
             >
               {currentTab === 'debloat' && activeModuleId === null && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-cyan-400 rounded-r" />
+                <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-cyan-400 rounded-r" />
               )}
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-sky-400" />
                 <span>{lang === 'vi' ? 'Dọn dẹp hệ thống' : 'System Debloat'}</span>
               </div>
-              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-slate-300 border border-white/[0.06]">
+              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-slate-300 border border-white/6">
                 {totalSelected}/{totalItems}
               </span>
             </button>
 
             {/* List 5 Debloat Modules */}
-            <div className="pl-3 space-y-1 pt-1 border-l border-white/[0.06] ml-3">
+            <div className="pl-3 space-y-1 pt-1 border-l border-white/6 ml-3">
               {modules.map((m) => {
                 const count = m.items.filter((i) => selectedIds.has(i.id)).length;
                 const isCurrentModule = currentTab === 'debloat' && activeModuleId === m.id;
@@ -187,12 +187,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }}
                     className={`relative w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-[11px] font-medium transition-all duration-150 active:scale-[0.985] ${
                       isCurrentModule
-                        ? 'bg-sky-500/[0.12] text-sky-200 border border-sky-400/25 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+                        ? 'bg-sky-500/12 text-sky-200 border border-sky-400/25 font-semibold'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/3'
                     }`}
                   >
                     {isCurrentModule && (
-                      <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-cyan-400 rounded-r" />
+                      <span className="absolute left-0 top-1 bottom-1 w-0.5 bg-cyan-400 rounded-r" />
                     )}
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={`${isCurrentModule ? 'text-sky-400' : 'text-slate-400'} shrink-0`}>
@@ -210,18 +210,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
 
           {/* Group 2, 3, 4 tách biệt với nhóm 5 module con */}
-          <div className="mt-4 pt-3 border-t border-white/[0.06] space-y-1">
+          <div className="mt-4 pt-3 border-t border-white/6 space-y-1">
             {/* System Cleaner */}
             <button
               onClick={() => onTabChange('cleaner')}
               className={`relative w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.985] ${
                 currentTab === 'cleaner'
                   ? 'bg-sky-500/10 text-white border border-sky-500/30 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/4'
               }`}
             >
               {currentTab === 'cleaner' && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-cyan-400 rounded-r" />
+                <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-cyan-400 rounded-r" />
               )}
               <div className="flex items-center gap-2">
                 <Trash2 className="w-4 h-4 text-slate-400" />
@@ -235,11 +235,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`relative w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.985] ${
                 currentTab === 'startup'
                   ? 'bg-sky-500/10 text-white border border-sky-500/30 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/4'
               }`}
             >
               {currentTab === 'startup' && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-cyan-400 rounded-r" />
+                <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-cyan-400 rounded-r" />
               )}
               <div className="flex items-center gap-2">
                 <Rocket className="w-4 h-4 text-slate-400" />
@@ -253,11 +253,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`relative w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.985] ${
                 currentTab === 'settings'
                   ? 'bg-sky-500/10 text-white border border-sky-500/30 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/4'
               }`}
             >
               {currentTab === 'settings' && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-cyan-400 rounded-r" />
+                <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-cyan-400 rounded-r" />
               )}
               <div className="flex items-center gap-2">
                 <Settings className="w-4 h-4 text-slate-400" />
@@ -269,14 +269,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Footer: Segmented Pill VI | EN công tắc 2 nấc có nền tối #111622 nhận diện trong 1 giây */}
-      <div className="p-3.5 border-t border-white/[0.06] flex items-center justify-between gap-2 bg-[#080B10]">
+      <div className="p-3.5 border-t border-white/6 flex items-center justify-between gap-2 bg-[#080B10]">
         <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
           <Globe className="w-3.5 h-3.5 text-sky-400/80" />
           <span>{lang === 'vi' ? 'Ngôn ngữ' : 'Language'}</span>
         </div>
 
         {/* Segmented Pill công tắc 2 nấc */}
-        <div className="flex items-center p-0.5 rounded-lg bg-[#111622] border border-white/[0.10]">
+        <div className="flex items-center p-0.5 rounded-lg bg-[#111622] border border-white/10">
           <button
             onClick={() => {
               if (lang !== 'vi') onToggleLang();

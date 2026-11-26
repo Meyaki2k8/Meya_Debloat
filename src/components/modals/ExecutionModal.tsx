@@ -36,10 +36,10 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-[#0F141F]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl w-full max-w-lg p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+      <div className="bg-[#0F141F]/95 backdrop-blur-xl border border-white/8 rounded-2xl w-full max-w-lg p-6 sm:p-8 shadow-2xl relative overflow-hidden">
         <div className="relative z-10 flex flex-col items-center text-center space-y-5">
           {/* Icon state */}
-          <div className="w-14 h-14 rounded-2xl bg-[#121723] border border-white/[0.08] flex items-center justify-center shadow-inner">
+          <div className="w-14 h-14 rounded-2xl bg-[#121723] border border-white/8 flex items-center justify-center shadow-inner">
             {isCompleted ? (
               <CheckCircle2 className="w-7 h-7 text-emerald-400" />
             ) : progress?.error ? (
@@ -80,7 +80,7 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
               </span>
               <span className="text-sky-300 font-mono">{currentPercentage}%</span>
             </div>
-            <div className="w-full h-2 bg-[#121723] rounded-full overflow-hidden p-0.5 border border-white/[0.06]">
+            <div className="w-full h-2 bg-[#121723] rounded-full overflow-hidden p-0.5 border border-white/6">
               <div
                 className="h-full bg-linear-to-r from-sky-400 to-cyan-400 rounded-full transition-all duration-300 ease-out shadow-sm shadow-sky-500/30"
                 style={{ width: `${currentPercentage}%` }}
@@ -89,13 +89,13 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
           </div>
 
           {/* Current Status Message */}
-          <p className="text-sm text-slate-300 min-h-[3rem] flex items-center justify-center px-4 leading-relaxed">
+          <p className="text-sm text-slate-300 min-h-12 flex items-center justify-center px-4 leading-relaxed">
             {getStepText()}
           </p>
 
           {/* Windows Restore Point vs Local Backup status banner */}
           {result && !result.dry_run && (
-            <div className="w-full text-left p-3.5 rounded-xl bg-[#121723] border border-white/[0.06] text-xs space-y-1.5">
+            <div className="w-full text-left p-3.5 rounded-xl bg-[#121723] border border-white/6 text-xs space-y-1.5">
               {result.restore_point_created ? (
                 <div className="flex items-center gap-2 text-emerald-400 font-medium">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -128,7 +128,7 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
           {isCompleted && (
             <button
               onClick={onClose}
-              className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-linear-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20 transition-all duration-150 active:scale-[0.99]"
+              className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-linear-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20 transition-all duration-150 active:scale-99"
             >
               {lang === 'vi' ? 'Đóng lại' : 'Close'}
             </button>

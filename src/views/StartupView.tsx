@@ -110,7 +110,7 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
   const getScopeBadge = (scope: string) => {
     const isUser = scope.toLowerCase() === 'user';
     return (
-      <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/[0.05] text-zinc-300 border border-white/[0.08]">
+      <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/5 text-zinc-300 border border-white/8">
         {isUser ? <User className="w-3 h-3 text-sky-400" /> : <Layers className="w-3 h-3 text-purple-400" />}
         <span>
           {isUser
@@ -152,7 +152,7 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
         <button
           onClick={fetchItems}
           disabled={isLoading}
-          className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.09] text-zinc-200 hover:text-white border border-white/[0.08] transition-all duration-150 active:scale-[0.98] shrink-0 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/9 text-zinc-200 hover:text-white border border-white/8 transition-all duration-150 active:scale-98 shrink-0 disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-sky-400' : ''}`} />
           <span>{lang === 'vi' ? 'Làm mới' : 'Refresh'}</span>
@@ -160,7 +160,7 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
       </div>
 
       {/* Filter and stats bar: Kính mờ nhẹ */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#0F131C]/80 backdrop-blur-md p-3.5 rounded-2xl border border-white/[0.08]">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#0F131C]/80 backdrop-blur-md p-3.5 rounded-2xl border border-white/8">
         {/* Search */}
         <div className="relative w-full sm:w-72">
           <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -169,7 +169,7 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={lang === 'vi' ? 'Tìm ứng dụng khởi động...' : 'Search startup apps...'}
-            className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-sky-500/50 transition-colors"
+            className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-black/40 border border-white/8 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-sky-500/50 transition-colors"
           />
         </div>
 
@@ -203,7 +203,7 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
       {/* Items list */}
       <div className="space-y-2.5">
         {filteredItems.length === 0 ? (
-          <div className="p-8 text-center bg-[#121723] rounded-2xl border border-white/[0.06] text-xs text-slate-500">
+          <div className="p-8 text-center bg-[#121723] rounded-2xl border border-white/6 text-xs text-slate-500">
             {lang === 'vi' ? 'Không tìm thấy ứng dụng khởi động nào phù hợp.' : 'No startup applications found.'}
           </div>
         ) : (
@@ -212,12 +212,12 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
               key={item.id}
               className={`p-3.5 sm:p-4 rounded-xl border transition-all duration-150 flex items-center justify-between gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] ${
                 item.enabled
-                  ? 'bg-[#121723] bg-sky-500/[0.04] border-sky-400/25'
-                  : 'bg-[#121723] border-white/[0.06] hover:bg-[#161D2C] hover:border-white/[0.12] opacity-80 hover:opacity-100'
+                  ? 'bg-[#121A2B] border-sky-400/25'
+                  : 'bg-[#121723] border-white/6 hover:bg-[#161D2C] hover:border-white/12 opacity-80 hover:opacity-100'
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-[#0E121B] border border-white/[0.06] flex items-center justify-center shrink-0 text-sky-400">
+                <div className="w-8 h-8 rounded-lg bg-[#0E121B] border border-white/6 flex items-center justify-center shrink-0 text-sky-400">
                   <AppWindow className="w-4 h-4" />
                 </div>
 
@@ -254,7 +254,7 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
                   aria-checked={item.enabled}
                   onClick={() => handleToggle(item)}
                   className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none ${
-                    item.enabled ? 'bg-[#0284C7]' : 'bg-[#1D2433] border border-white/[0.08]'
+                    item.enabled ? 'bg-[#0284C7]' : 'bg-[#1D2433] border border-white/8'
                   }`}
                 >
                   <span
@@ -270,7 +270,7 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
       </div>
 
       {/* Safety Info */}
-      <div className="p-4 rounded-xl bg-[#0E121C] border border-white/[0.06] flex items-start gap-3 text-xs text-zinc-400">
+      <div className="p-4 rounded-xl bg-[#0E121C] border border-white/6 flex items-start gap-3 text-xs text-zinc-400">
         <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           {lang === 'vi'

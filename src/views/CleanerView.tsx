@@ -171,7 +171,7 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
         <button
           onClick={handleScan}
           disabled={isScanning || isCleaning}
-          className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.09] text-slate-200 hover:text-white border border-white/[0.08] transition-all duration-150 active:scale-[0.98] shrink-0 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/9 text-slate-200 hover:text-white border border-white/8 transition-all duration-150 active:scale-98 shrink-0 disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin text-sky-400' : ''}`} />
           <span>{lang === 'vi' ? 'Quét lại' : 'Rescan'}</span>
@@ -179,7 +179,7 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
       </div>
 
       {/* Summary storage banner: Tầng 4 nổi + Kính mờ nhẹ */}
-      <div className="p-5 rounded-2xl bg-[#0F141F]/88 backdrop-blur-md border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-5 rounded-2xl bg-[#0F141F]/88 backdrop-blur-md border border-white/8 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 shrink-0">
             <HardDrive className="w-6 h-6" />
@@ -207,9 +207,9 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           <button
             onClick={handleClean}
             disabled={isCleaning || isScanning || selectedCategoryIds.size === 0}
-            className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-[0.985] shadow-sm ${
+            className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-[0.985] ${
               selectedCategoryIds.size === 0 || isCleaning || isScanning
-                ? 'bg-white/[0.05] text-slate-500 border border-white/[0.06] cursor-not-allowed'
+                ? 'bg-white/5 text-slate-500 border border-white/6 cursor-not-allowed shadow-sm'
                 : 'bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 font-semibold whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(14,165,233,0.28)]'
             }`}
           >
@@ -266,7 +266,7 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
               className={`p-5 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col justify-between gap-4 select-none active:scale-[0.985] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] ${
                 isSelected
                   ? 'bg-[#121723] hover:bg-[#161D2C] border-sky-400/25'
-                  : 'bg-[#121723] hover:bg-[#161D2C] border-white/[0.06] hover:border-white/[0.12]'
+                  : 'bg-[#121723] hover:bg-[#161D2C] border-white/6 hover:border-white/12'
               }`}
             >
               <div className="space-y-2">
@@ -285,7 +285,7 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
                       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none ${
                         isSelected
                           ? 'bg-[#0284C7]'
-                          : 'bg-[#1D2433] border border-white/[0.08]'
+                          : 'bg-[#1D2433] border border-white/8'
                       }`}
                     >
                       <span
@@ -304,7 +304,7 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
                 </p>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-white/[0.05] text-xs">
+              <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs">
                 <div className="flex items-center gap-1.5 text-slate-400">
                   <FolderOpen className="w-3.5 h-3.5 text-sky-400" />
                   <span className="font-mono text-[11px] text-slate-400">
@@ -321,7 +321,7 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
       </div>
 
       {/* Security notice: Khung khối Tầng 2 #0E121B */}
-      <div className="p-4 rounded-xl bg-[#0E121B] border border-white/[0.06] flex items-start gap-3 text-xs text-slate-400">
+      <div className="p-4 rounded-xl bg-[#0E121B] border border-white/6 flex items-start gap-3 text-xs text-slate-400">
         <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           {lang === 'vi'

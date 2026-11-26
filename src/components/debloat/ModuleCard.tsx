@@ -85,9 +85,9 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
   const allSelected = selectedCount === module.items.length && module.items.length > 0;
 
   return (
-    <div className="bg-[#0E121B] border border-white/[0.06] rounded-2xl overflow-hidden shadow-sm transition-all duration-150">
+    <div className="bg-[#0E121B] border border-white/6 rounded-2xl overflow-hidden shadow-sm transition-all duration-150">
       {/* Module Header */}
-      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.06] bg-[#0E121B]">
+      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/6 bg-[#0E121B]">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
             {renderIcon()}
@@ -97,7 +97,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
               <h2 className="text-sm font-semibold text-slate-100">
                 {lang === 'vi' ? module.name_vi : module.name_en}
               </h2>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-300 font-mono border border-white/[0.08]">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/6 text-slate-300 font-mono border border-white/8">
                 {selectedCount}/{module.items.length}
               </span>
             </div>
@@ -112,7 +112,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
           {module.id === 'module_appx' && onOpenAppxSelector && (
             <button
               onClick={onOpenAppxSelector}
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-slate-300 hover:text-white border border-white/[0.08] transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/9 text-slate-300 hover:text-white border border-white/8 transition-all active:scale-98"
               title={lang === 'vi' ? 'Mở danh sách UWP chi tiết để chọn' : 'Open detailed UWP selector'}
             >
               <span>{lang === 'vi' ? 'Chọn lọc AppX' : 'AppX Selector'}</span>
@@ -122,7 +122,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 
           <button
             onClick={() => onToggleAllInModule(module)}
-            className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-slate-300 hover:text-white border border-white/[0.08] transition-all active:scale-[0.98]"
+            className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/9 text-slate-300 hover:text-white border border-white/8 transition-all active:scale-98"
           >
             {allSelected
               ? lang === 'vi'
@@ -134,7 +134,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
           </button>
           <button
             onClick={() => setExpanded(!expanded)}
-            className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] text-slate-400 hover:text-slate-200 border border-white/[0.08] transition-all active:scale-[0.98]"
+            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/9 text-slate-400 hover:text-slate-200 border border-white/8 transition-all active:scale-98"
             title={expanded ? 'Thu gọn' : 'Mở rộng'}
           >
             {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -153,8 +153,8 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
                 onClick={() => onToggleItem(item.id)}
                 className={`p-4 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col justify-between gap-3 select-none active:scale-[0.985] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] ${
                   isSelected
-                    ? 'bg-[#121723] bg-sky-500/[0.04] border-sky-400/25'
-                    : 'bg-[#121723] hover:bg-[#161D2C] border-white/[0.06] hover:border-white/[0.12]'
+                    ? 'bg-[#121A2B] border-sky-400/25'
+                    : 'bg-[#121723] hover:bg-[#161D2C] border-white/6 hover:border-white/12'
                 }`}
               >
                 <div className="space-y-2">
@@ -172,7 +172,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
                         className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none ${
                           isSelected
                             ? 'bg-[#0284C7]'
-                            : 'bg-[#1D2433] border border-white/[0.08]'
+                            : 'bg-[#1D2433] border border-white/8'
                         }`}
                       >
                         <span
@@ -186,13 +186,13 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
                     </div>
                   </div>
 
-                  <p className="text-[12px] text-slate-400 leading-relaxed">
+                  <p className="text-xs text-slate-400 leading-relaxed">
                     {lang === 'vi' ? item.description_vi : item.description_en}
                   </p>
                 </div>
 
                 {/* Footer thẻ: Micro-badge tối giản chấm tròn 6px + chữ 11px màu trung tính */}
-                <div className="flex items-center justify-between pt-2 border-t border-white/[0.05]">
+                <div className="flex items-center justify-between pt-2 border-t border-white/5">
                   {renderMicroBadge(item.safety_level)}
                 </div>
               </div>

@@ -87,7 +87,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Sửa lỗi nhanh an toàn (Quick Fixes) */}
-      <div className="bg-[#0E121B] border border-white/[0.06] rounded-2xl p-5 space-y-4 shadow-sm">
+      <div className="bg-[#0E121B] border border-white/6 rounded-2xl p-5 space-y-4 shadow-sm">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
             <Wrench className="w-4 h-4 text-sky-400" />
@@ -106,13 +106,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {/* Fix 1: Restart Explorer */}
-          <div className="p-4 rounded-xl bg-[#121723] hover:bg-[#161D2C] border border-white/[0.06] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] transition-all flex flex-col justify-between gap-3.5">
+          <div className="p-4 rounded-xl bg-[#121723] hover:bg-[#161D2C] border border-white/6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] transition-all flex flex-col justify-between gap-3.5">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-white font-medium text-xs">
                 <RefreshCw className="w-4 h-4 text-sky-400" />
                 <span>{lang === 'vi' ? 'Khởi động lại Explorer' : 'Restart Explorer'}</span>
               </div>
-              <p className="text-[12px] text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-400 leading-relaxed">
                 {lang === 'vi'
                   ? 'Khắc phục lỗi thanh Taskbar, Start Menu hoặc icon chưa cập nhật sau khi dọn dẹp.'
                   : 'Reloads Taskbar, Start Menu, or desktop icons after system debloat.'}
@@ -122,7 +122,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 onClick={() => handleRunQuickFix('restart_explorer')}
                 disabled={quickFixLoading !== null}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.10] text-slate-200 hover:text-white border border-white/[0.08] transition-all duration-150 active:scale-[0.985] disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/6 hover:bg-white/10 text-slate-200 hover:text-white border border-white/8 transition-all duration-150 active:scale-[0.985] disabled:opacity-50"
               >
                 {quickFixLoading === 'restart_explorer' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto text-sky-400" />
@@ -134,13 +134,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Fix 2: Reset Store Cache */}
-          <div className="p-4 rounded-xl bg-[#121723] hover:bg-[#161D2C] border border-white/[0.06] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] transition-all flex flex-col justify-between gap-3.5">
+          <div className="p-4 rounded-xl bg-[#121723] hover:bg-[#161D2C] border border-white/6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] transition-all flex flex-col justify-between gap-3.5">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-white font-medium text-xs">
                 <ShoppingBag className="w-4 h-4 text-sky-400" />
                 <span>{lang === 'vi' ? 'Làm mới cache Store' : 'Reset Store Cache'}</span>
               </div>
-              <p className="text-[12px] text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-400 leading-relaxed">
                 {lang === 'vi'
                   ? 'Dọn dẹp bộ nhớ đệm tải của Microsoft Store nếu gặp lỗi không tải được ứng dụng.'
                   : 'Clears Store download cache if Microsoft Store has download or launch issues.'}
@@ -150,7 +150,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 onClick={() => handleRunQuickFix('reset_store')}
                 disabled={quickFixLoading !== null}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.10] text-slate-200 hover:text-white border border-white/[0.08] transition-all duration-150 active:scale-[0.985] disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/6 hover:bg-white/10 text-slate-200 hover:text-white border border-white/8 transition-all duration-150 active:scale-[0.985] disabled:opacity-50"
               >
                 {quickFixLoading === 'reset_store' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto text-sky-400" />
@@ -162,13 +162,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Fix 3: Restore Windows AI Service */}
-          <div className="p-4 rounded-xl bg-[#121723] hover:bg-[#161D2C] border border-white/[0.06] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] transition-all flex flex-col justify-between gap-3.5">
+          <div className="p-4 rounded-xl bg-[#121723] hover:bg-[#161D2C] border border-white/6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] transition-all flex flex-col justify-between gap-3.5">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-white font-medium text-xs">
                 <Cpu className="w-4 h-4 text-sky-400" />
                 <span>{lang === 'vi' ? 'Dịch vụ nền Windows AI' : 'Windows AI Services'}</span>
               </div>
-              <p className="text-[12px] text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-400 leading-relaxed">
                 {lang === 'vi'
                   ? 'Khôi phục mặc định dịch vụ nền Windows AI để các tính năng hệ thống phụ thuộc hoạt động bình thường.'
                   : 'Resets Windows AI background services to Manual mode for dependent features.'}
@@ -178,7 +178,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 onClick={() => handleRunQuickFix('restore_ai_service')}
                 disabled={quickFixLoading !== null}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.10] text-slate-200 hover:text-white border border-white/[0.08] transition-all duration-150 active:scale-[0.985] disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/6 hover:bg-white/10 text-slate-200 hover:text-white border border-white/8 transition-all duration-150 active:scale-[0.985] disabled:opacity-50"
               >
                 {quickFixLoading === 'restore_ai_service' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto text-sky-400" />
@@ -201,7 +201,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* One-Click Rollback & Diagnostics Buttons */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Rollback Card */}
-        <div className="bg-[#0E121B] border border-white/[0.06] rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm">
+        <div className="bg-[#0E121B] border border-white/6 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
@@ -227,7 +227,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <select
                   value={selectedBackupId}
                   onChange={(e) => setSelectedBackupId(e.target.value)}
-                  className="w-full text-xs bg-black/40 border border-white/[0.08] rounded-lg p-2 text-slate-200 focus:outline-none focus:border-sky-500/50"
+                  className="w-full text-xs bg-black/40 border border-white/8 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-sky-500/50"
                 >
                   <option value="">
                     {lang === 'vi'
@@ -248,7 +248,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 onClick={handleRollbackClick}
                 disabled={isRollingBack || backups.length === 0}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.10] disabled:opacity-50 text-white border border-white/[0.08] transition-all duration-150 active:scale-[0.985]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/6 hover:bg-white/10 disabled:opacity-50 text-white border border-white/8 transition-all duration-150 active:scale-[0.985]"
               >
                 {isRollingBack ? (
                   <>
@@ -275,7 +275,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* Diagnostics Card */}
-        <div className="bg-[#0E121B] border border-white/[0.06] rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm">
+        <div className="bg-[#0E121B] border border-white/6 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
@@ -295,7 +295,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex justify-end">
             <button
               onClick={onExportDiagnostics}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/[0.06] hover:bg-white/[0.10] text-white border border-white/[0.08] transition-all duration-150 active:scale-[0.985]"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white/6 hover:bg-white/10 text-white border border-white/8 transition-all duration-150 active:scale-[0.985]"
             >
               <FileText className="w-4 h-4 text-sky-400" />
               <span>{lang === 'vi' ? 'Xuất file chẩn đoán' : 'Export Report'}</span>
@@ -323,7 +323,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {/* Safety & Execution Mode Card (Dry-Run): Đặt tinh gọn ở phần dưới để không lấn át khu vực sao lưu */}
-      <div className="bg-[#0E121B] border border-white/[0.06] rounded-2xl p-4.5 space-y-3 shadow-sm">
+      <div className="bg-[#0E121B] border border-white/6 rounded-2xl p-4.5 space-y-3 shadow-sm">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-7 h-7 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
@@ -349,7 +349,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             aria-checked={dryRun}
             onClick={() => onToggleDryRun(!dryRun)}
             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none shrink-0 ${
-              dryRun ? 'bg-[#0284C7]' : 'bg-[#1D2433] border border-white/[0.08]'
+              dryRun ? 'bg-[#0284C7]' : 'bg-[#1D2433] border border-white/8'
             }`}
           >
             <span
@@ -374,7 +374,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* Snapshot History Table */}
       {backups.length > 0 && (
-        <div className="bg-[#0E121B] border border-white/[0.06] rounded-2xl p-5 space-y-3 shadow-sm">
+        <div className="bg-[#0E121B] border border-white/6 rounded-2xl p-5 space-y-3 shadow-sm">
           <div className="flex items-center gap-2 text-white font-semibold text-xs">
             <FolderArchive className="w-4 h-4 text-sky-400" />
             <span>{lang === 'vi' ? 'Lịch sử bản sao lưu hệ thống' : 'System Backup History'}</span>
@@ -384,7 +384,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {backups.map((b) => (
               <div
                 key={b.backup_id}
-                className="p-3 rounded-xl bg-[#121723] border border-white/[0.06] flex items-center justify-between text-xs"
+                className="p-3 rounded-xl bg-[#121723] border border-white/6 flex items-center justify-between text-xs"
               >
                 <div className="flex items-center gap-2">
                   <Clock className="w-3.5 h-3.5 text-slate-500" />

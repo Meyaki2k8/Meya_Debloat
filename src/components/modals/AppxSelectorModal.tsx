@@ -191,11 +191,11 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-[#0F141F]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-[#0F141F]/95 backdrop-blur-xl border border-white/8 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="p-5 border-b border-white/[0.06] flex items-center justify-between gap-4">
+        <div className="p-5 border-b border-white/6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#121723] border border-white/[0.08] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#121723] border border-white/8 flex items-center justify-center shrink-0">
               <Package className="w-4.5 h-4.5 text-sky-400" />
             </div>
             <div>
@@ -203,7 +203,7 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
                 <h3 className="text-base font-semibold text-white">
                   {lang === 'vi' ? 'Trình chọn lọc AppX chi tiết' : 'Detailed AppX Selector'}
                 </h3>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[#121723] text-slate-400 font-mono border border-white/[0.06]">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-[#121723] text-slate-400 font-mono border border-white/6">
                   {packages.length} {lang === 'vi' ? 'ứng dụng' : 'apps'}
                 </span>
               </div>
@@ -217,14 +217,14 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-[#121723] hover:bg-[#161D2C] text-slate-400 hover:text-white border border-white/[0.06] transition-colors"
+            className="p-1.5 rounded-lg bg-[#121723] hover:bg-[#161D2C] text-slate-400 hover:text-white border border-white/6 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Hard Whitelist Banner */}
-        <div className="px-5 py-2.5 bg-[#0B0E15] border-b border-white/[0.06] flex items-center gap-2 text-xs text-slate-400">
+        <div className="px-5 py-2.5 bg-[#0B0E15] border-b border-white/6 flex items-center gap-2 text-xs text-slate-400">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>
             {lang === 'vi'
@@ -234,7 +234,7 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
         </div>
 
         {/* Controls Bar: Search & Quick Selection */}
-        <div className="p-3.5 border-b border-white/[0.06] bg-[#0E121B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 border-b border-white/6 bg-[#0E121B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
             <input
@@ -242,7 +242,7 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
               placeholder={lang === 'vi' ? 'Tìm kiếm ứng dụng...' : 'Search apps...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#121723] border border-white/[0.08] rounded-lg text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-sky-500/50"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#121723] border border-white/8 rounded-lg text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-sky-500/50"
             />
           </div>
 
@@ -256,13 +256,13 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
             </button>
             <button
               onClick={handleSelectAll}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121723] hover:bg-[#161D2C] text-slate-300 border border-white/[0.06] transition-colors"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121723] hover:bg-[#161D2C] text-slate-300 border border-white/6 transition-colors"
             >
               {lang === 'vi' ? 'Chọn hết' : 'Select All'}
             </button>
             <button
               onClick={handleDeselectAll}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121723] hover:bg-[#161D2C] text-slate-400 border border-white/[0.06] transition-colors"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#121723] hover:bg-[#161D2C] text-slate-400 border border-white/6 transition-colors"
             >
               {lang === 'vi' ? 'Bỏ chọn' : 'Deselect'}
             </button>
@@ -270,7 +270,7 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
         </div>
 
         {/* Body List */}
-        <div className="flex-1 overflow-y-auto p-4 divide-y divide-white/[0.04]">
+        <div className="flex-1 overflow-y-auto p-4 divide-y divide-white/4">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-3 text-slate-400">
               <Loader2 className="w-6 h-6 text-sky-400 animate-spin" />
@@ -290,7 +290,7 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
                   key={pkg.name}
                   onClick={() => handleToggle(pkg.name)}
                   className={`py-2.5 px-3 rounded-lg flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                    isSelected ? 'bg-sky-500/[0.06] border border-sky-500/20' : 'hover:bg-white/[0.03] border border-transparent'
+                    isSelected ? 'bg-sky-500/6 border border-sky-500/20' : 'hover:bg-white/3 border border-transparent'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -346,7 +346,7 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
         )}
 
         {/* Footer Actions */}
-        <div className="p-4 border-t border-white/[0.06] bg-[#0B0E15] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 border-t border-white/6 bg-[#0B0E15] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-xs text-slate-400">
             <span>
               {lang === 'vi' ? 'Đã chọn: ' : 'Selected: '}
@@ -363,7 +363,7 @@ export const AppxSelectorModal: React.FC<AppxSelectorModalProps> = ({
           <div className="flex items-center gap-2 justify-end">
             <button
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#121723] hover:bg-[#161D2C] text-slate-300 border border-white/[0.06] transition-colors"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#121723] hover:bg-[#161D2C] text-slate-300 border border-white/6 transition-colors"
             >
               {lang === 'vi' ? 'Đóng' : 'Close'}
             </button>

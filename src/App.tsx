@@ -336,7 +336,7 @@ export function App() {
                 />
 
                 {/* Search Bar & Preset Toolbar: Tách biệt rõ ràng 2 cụm nút bằng vạch chia dọc mờ */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#0E121B] border border-white/[0.06] p-3.5 rounded-2xl shadow-sm">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#0E121B] border border-white/6 p-3.5 rounded-2xl shadow-sm">
                   {/* Search box */}
                   <div className="relative flex-1 sm:max-w-xs">
                     <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -347,7 +347,7 @@ export function App() {
                       placeholder={
                         lang === 'vi' ? 'Tìm kiếm nhanh tính năng...' : 'Quick search tweaks...'
                       }
-                      className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500/50 transition-colors"
+                      className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-black/40 border border-white/8 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500/50 transition-colors"
                     />
                     {searchQuery && (
                       <button
@@ -371,7 +371,7 @@ export function App() {
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-[0.985] ${
                         presetMode === 'recommended'
                           ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold shadow-xs'
-                          : 'bg-white/[0.05] hover:bg-white/[0.09] text-slate-300 border border-white/[0.08]'
+                          : 'bg-white/5 hover:bg-white/9 text-slate-300 border border-white/8'
                       }`}
                     >
                       {lang === 'vi' ? 'Khuyên dùng' : 'Recommended'}
@@ -381,7 +381,7 @@ export function App() {
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-[0.985] ${
                         presetMode === 'minimal'
                           ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold shadow-xs'
-                          : 'bg-white/[0.05] hover:bg-white/[0.09] text-slate-300 border border-white/[0.08]'
+                          : 'bg-white/5 hover:bg-white/9 text-slate-300 border border-white/8'
                       }`}
                     >
                       {lang === 'vi' ? 'Tối giản an toàn' : 'Minimal Safe'}
@@ -393,13 +393,13 @@ export function App() {
                     {/* Nhóm 2: Thao tác nhanh */}
                     <button
                       onClick={applySelectAll}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.05] hover:bg-white/[0.09] text-slate-300 border border-white/[0.08] transition-all duration-150 active:scale-[0.985]"
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/9 text-slate-300 border border-white/8 transition-all duration-150 active:scale-[0.985]"
                     >
                       {lang === 'vi' ? 'Chọn tất cả' : 'Select All'}
                     </button>
                     <button
                       onClick={applyDeselectAll}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/[0.05] hover:bg-white/[0.09] text-slate-400 border border-white/[0.08] transition-all duration-150 active:scale-[0.985]"
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/9 text-slate-400 border border-white/8 transition-all duration-150 active:scale-[0.985]"
                     >
                       {lang === 'vi' ? 'Bỏ chọn hết' : 'Clear All'}
                     </button>
@@ -408,7 +408,7 @@ export function App() {
 
                 {/* Active Filter Pill if single module selected */}
                 {activeModuleId && (
-                  <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#0E121B] border border-white/[0.06] text-xs">
+                  <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#0E121B] border border-white/6 text-xs">
                     <span className="text-slate-400">
                       {lang === 'vi' ? 'Đang lọc danh mục: ' : 'Filtered by module: '}
                       <strong className="text-sky-300 ml-1">{activeModuleName}</strong>
@@ -466,7 +466,7 @@ export function App() {
 
         {/* Sticky Floating Action Bar at Bottom: Ghim cố định shrink-0 ở đáy cửa sổ khi ở tab Debloat */}
         {currentTab === 'debloat' && (
-          <div className="shrink-0 p-4 bg-[#0F141F]/88 backdrop-blur-xl border-t border-white/[0.10] shadow-2xl shadow-black/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] z-30">
+          <div className="shrink-0 p-4 bg-[#0F141F]/88 backdrop-blur-xl border-t border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_25px_50px_-12px_rgba(0,0,0,0.6)] z-30">
             <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 px-4">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400">
@@ -499,9 +499,9 @@ export function App() {
                 <button
                   onClick={handleStartOptimization}
                   disabled={selectedIds.size === 0 || dryRun === null}
-                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-[0.985] shadow-sm ${
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-[0.985] ${
                     selectedIds.size === 0 || dryRun === null
-                      ? 'bg-white/[0.05] text-slate-500 cursor-not-allowed border border-white/[0.06]'
+                      ? 'bg-white/5 text-slate-500 cursor-not-allowed border border-white/6 shadow-sm'
                       : 'bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(14,165,233,0.28)]'
                   }`}
                 >
