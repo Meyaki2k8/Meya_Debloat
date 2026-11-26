@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Sidebar } from './components/layout/Sidebar';
+import { TitleBar } from './components/layout/TitleBar';
+import { FloatingDock } from './components/layout/FloatingDock';
 import { HardwareBanner } from './components/debloat/HardwareBanner';
 import { ModuleCard } from './components/debloat/ModuleCard';
 import { CleanerView } from './views/CleanerView';
@@ -20,7 +21,18 @@ import type {
   Language,
   NavigationTab,
 } from './types';
-import { Play, CheckSquare, Search, Filter, X } from 'lucide-react';
+import {
+  Play,
+  Search,
+  X,
+  LayoutGrid,
+  Package,
+  Layers,
+  Bot,
+  Cpu,
+  Sliders,
+  SlidersHorizontal,
+} from 'lucide-react';
 
 export function App() {
   const [lang, setLang] = useState<Language>('vi');
@@ -51,6 +63,27 @@ export function App() {
   const [presetMode, setPresetMode] = useState<'recommended' | 'minimal' | 'custom'>(
     'recommended'
   );
+
+  // Block native browser/window context menu outside text inputs
+  useEffect(() => {
+    const handleContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+    };
+
+    window.addEventListener('contextmenu', handleContextMenu);
+    return () => {
+      window.removeEventListener('contextmenu', handleContextMenu);
+    };
+  }, []);
 
   // 1. Initial Load from Tauri IPC
   useEffect(() => {
@@ -99,14 +132,14 @@ export function App() {
         setIsAdminModalOpen(true);
         setDryRun(true);
       } finally {
-        // Hiển thị cửa sổ sau khi mount và layout tối đã sẵn sàng: unminimize -> show -> setFocus
+        // Reveal window cleanly without white flash: unminimize -> show -> setFocus
         try {
           const win = getCurrentWindow();
           await win.unminimize();
           await win.show();
           await win.setFocus();
         } catch {
-          // Bỏ qua nếu chạy trong trình duyệt thông thường
+          // Ignore when running outside Tauri webview
         }
       }
     };
@@ -286,48 +319,100 @@ export function App() {
     }
   };
 
+  const getModuleIcon = (iconName: string, isActive: boolean) => {
+    const colorClass = isActive ? 'text-sky-400' : 'text-slate-400';
+    switch (iconName) {
+      case 'Package':
+        return <Package className={`w-4 h-4 shrink-0 ${colorClass}`} />;
+      case 'Layers':
+        return <Layers className={`w-4 h-4 shrink-0 ${colorClass}`} />;
+      case 'Bot':
+        return <Bot className={`w-4 h-4 shrink-0 ${colorClass}`} />;
+      case 'Cpu':
+        return <Cpu className={`w-4 h-4 shrink-0 ${colorClass}`} />;
+      case 'Sliders':
+        return <Sliders className={`w-4 h-4 shrink-0 ${colorClass}`} />;
+      default:
+        return <SlidersHorizontal className={`w-4 h-4 shrink-0 ${colorClass}`} />;
+    }
+  };
+
+  const getShortModuleName = (moduleId: string, fallbackVi: string, fallbackEn: string) => {
+    switch (moduleId) {
+      case 'module_appx':
+        return lang === 'vi' ? 'Ứng dụng Windows' : 'Windows Apps';
+      case 'module_oem_apps':
+        return lang === 'vi' ? 'Trình duyệt & Hãng' : 'Browsers & OEM';
+      case 'module_ai':
+        return lang === 'vi' ? 'Tính năng AI' : 'Windows AI';
+      case 'module_background':
+      case 'module_telemetry':
+        return lang === 'vi' ? 'Tiến trình nền' : 'Background';
+      case 'module_ui':
+      case 'module_ui_tweaks':
+        return lang === 'vi' ? 'Giao diện' : 'Clean UI';
+      default:
+        return lang === 'vi'
+          ? fallbackVi.split('(')[0].replace('Dọn dẹp', '').trim()
+          : fallbackEn.split('(')[0].replace('Debloat', '').trim();
+    }
+  };
+
   const totalPossibleItems = modules.reduce((acc, m) => acc + m.items.length, 0);
 
   const displayedModules = activeModuleId
     ? modules.filter((m) => m.id === activeModuleId)
     : modules;
 
-  const activeModule = modules.find((m) => m.id === activeModuleId);
-  const activeModuleName = activeModule
-    ? lang === 'vi'
-      ? activeModule.name_vi
-      : activeModule.name_en
-    : '';
+  const hasSearchResults =
+    !searchQuery.trim() ||
+    displayedModules.some((m) =>
+      m.items.some((item) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          item.name_vi.toLowerCase().includes(q) ||
+          item.name_en.toLowerCase().includes(q) ||
+          item.description_vi.toLowerCase().includes(q) ||
+          item.description_en.toLowerCase().includes(q)
+        );
+      })
+    );
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex bg-[#07090D] text-slate-100 font-sans selection:bg-sky-500/20 selection:text-sky-200">
-      {/* Fixed Left Sidebar */}
-      <Sidebar
-        currentTab={currentTab}
-        onTabChange={(tab) => {
-          setCurrentTab(tab);
-          if (tab !== 'debloat') {
-            setActiveModuleId(null);
-          }
-        }}
-        activeModuleId={activeModuleId}
-        onSelectModule={(id) => setActiveModuleId(id)}
-        modules={modules}
-        selectedIds={selectedIds}
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#07090D] text-slate-100 font-sans selection:bg-sky-500/20 selection:text-sky-200 relative">
+      {/* Subtle Ambient Background Glow */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-ambient-radial" />
+
+      {/* Custom Frameless TitleBar */}
+      <TitleBar
         isAdmin={isAdmin}
         dryRun={dryRun}
-        onOpenAdminModal={() => setIsAdminModalOpen(true)}
         lang={lang}
         onToggleLang={() => setLang(lang === 'vi' ? 'en' : 'vi')}
+        onOpenAdminModal={() => setIsAdminModalOpen(true)}
       />
 
-      {/* Main Content Area: Vùng nội dung chia cột flex-col h-full, scrollable content + sticky bottom bar */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-ambient-radial">
-        <div className="flex-1 overflow-y-auto px-8 py-6">
-          <main className="max-w-6xl w-full mx-auto space-y-6">
+      {/* Airy Scrollable Main Canvas (pb-28 clears the Floating Glass Dock) */}
+      <div className="flex-1 overflow-y-auto pt-6 pb-28 relative z-10">
+        <main className="w-full">
+          <div key={currentTab} className="animate-view-enter">
             {currentTab === 'debloat' && (
-              <div className="animate-tab-enter space-y-6">
-                {/* Hardware-Adaptive Specification Banner */}
+              <div className="w-full px-5 lg:px-7 space-y-6">
+                {/* Minimalist Hero Header */}
+                <div className="space-y-1">
+                  <h1 className="text-2xl font-semibold tracking-tight text-white">
+                    {lang === 'vi'
+                      ? 'Dọn dẹp & Tối ưu hệ thống'
+                      : 'System Debloat & Optimization'}
+                  </h1>
+                  <p className="text-sm text-slate-400 max-w-2xl">
+                    {lang === 'vi'
+                      ? 'Tinh gọn Windows sạch sẽ, loại bỏ tiến trình thừa và bảo vệ an toàn qua sao lưu JSON tự động.'
+                      : 'Streamline Windows, remove pre-installed clutter, and protect changes with automatic JSON rollback.'}
+                  </p>
+                </div>
+
+                {/* Slim 1-Row Frosted Hardware Status Strip */}
                 <HardwareBanner
                   systemInfo={systemInfo}
                   lang={lang}
@@ -335,107 +420,189 @@ export function App() {
                   isRecommendedActive={presetMode === 'recommended'}
                 />
 
-                {/* Search Bar & Preset Toolbar: Tách biệt rõ ràng 2 cụm nút bằng vạch chia dọc mờ */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#0E121B] border border-white/6 p-3.5 rounded-2xl shadow-sm">
-                  {/* Search box */}
-                  <div className="relative flex-1 sm:max-w-xs">
-                    <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={
-                        lang === 'vi' ? 'Tìm kiếm nhanh tính năng...' : 'Quick search tweaks...'
-                      }
-                      className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-black/40 border border-white/8 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500/50 transition-colors"
-                    />
-                    {searchQuery && (
-                      <button
-                        onClick={() => setSearchQuery('')}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Preset Filters Toolbar: Tách 2 nhóm nút bằng vạch chia dọc */}
-                  <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-                    {/* Nhóm 1: Cấu hình chọn sẵn */}
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 mr-0.5">
-                      <Filter className="w-3 h-3 text-sky-400" />
-                      <span>{lang === 'vi' ? 'Cấu hình:' : 'Presets:'}</span>
-                    </div>
+                {/* Clean 2-Column Split: Borderless w-52 Sub-Nav + Debloat Workspace */}
+                <div className="flex flex-col lg:flex-row gap-7 items-start pt-1">
+                  {/* Minimal Left Category Sub-Nav (w-52, no heavy enclosing box) */}
+                  <aside className="w-full lg:w-52 shrink-0 lg:sticky lg:top-0 space-y-1">
                     <button
-                      onClick={applyRecommendedPreset}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-[0.985] ${
-                        presetMode === 'recommended'
-                          ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold shadow-xs'
-                          : 'bg-white/5 hover:bg-white/9 text-slate-300 border border-white/8'
-                      }`}
-                    >
-                      {lang === 'vi' ? 'Khuyên dùng' : 'Recommended'}
-                    </button>
-                    <button
-                      onClick={applyMinimalPreset}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 active:scale-[0.985] ${
-                        presetMode === 'minimal'
-                          ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold shadow-xs'
-                          : 'bg-white/5 hover:bg-white/9 text-slate-300 border border-white/8'
-                      }`}
-                    >
-                      {lang === 'vi' ? 'Tối giản an toàn' : 'Minimal Safe'}
-                    </button>
-
-                    {/* Vạch chia dọc mờ */}
-                    <div className="h-5 w-px bg-white/10 mx-1.5" />
-
-                    {/* Nhóm 2: Thao tác nhanh */}
-                    <button
-                      onClick={applySelectAll}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/9 text-slate-300 border border-white/8 transition-all duration-150 active:scale-[0.985]"
-                    >
-                      {lang === 'vi' ? 'Chọn tất cả' : 'Select All'}
-                    </button>
-                    <button
-                      onClick={applyDeselectAll}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/9 text-slate-400 border border-white/8 transition-all duration-150 active:scale-[0.985]"
-                    >
-                      {lang === 'vi' ? 'Bỏ chọn hết' : 'Clear All'}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Active Filter Pill if single module selected */}
-                {activeModuleId && (
-                  <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#0E121B] border border-white/6 text-xs">
-                    <span className="text-slate-400">
-                      {lang === 'vi' ? 'Đang lọc danh mục: ' : 'Filtered by module: '}
-                      <strong className="text-sky-300 ml-1">{activeModuleName}</strong>
-                    </span>
-                    <button
+                      type="button"
                       onClick={() => setActiveModuleId(null)}
-                      className="text-[11px] text-slate-400 hover:text-white underline transition-colors"
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 active:scale-98 ${
+                        activeModuleId === null
+                          ? 'bg-white/8 text-white font-semibold'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/4 font-medium'
+                      }`}
                     >
-                      {lang === 'vi' ? 'Hiện tất cả danh mục' : 'Show all modules'}
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <LayoutGrid
+                          className={`w-4 h-4 shrink-0 ${
+                            activeModuleId === null ? 'text-sky-400' : 'text-slate-400'
+                          }`}
+                        />
+                        <span className="truncate">
+                          {lang === 'vi' ? 'Tất cả' : 'All Categories'}
+                        </span>
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400 shrink-0 ml-2">
+                        {selectedIds.size}/{totalPossibleItems}
+                      </span>
                     </button>
-                  </div>
-                )}
 
-                {/* Debloat Modules in 2-Column Grid */}
-                <div className="space-y-4 pb-4">
-                  {displayedModules.map((module) => (
-                    <ModuleCard
-                      key={module.id}
-                      module={module}
-                      selectedIds={selectedIds}
-                      onToggleItem={handleToggleItem}
-                      onToggleAllInModule={handleToggleAllInModule}
-                      onOpenAppxSelector={() => setIsAppxModalOpen(true)}
-                      lang={lang}
-                      searchFilter={searchQuery}
-                    />
-                  ))}
+                    <div className="h-px bg-white/6 my-2" />
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1">
+                      {modules.map((m) => {
+                        const count = m.items.filter((i) => selectedIds.has(i.id)).length;
+                        const isActive = activeModuleId === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setActiveModuleId(m.id)}
+                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 active:scale-98 ${
+                              isActive
+                                ? 'bg-white/8 text-white font-semibold'
+                                : 'text-slate-400 hover:text-slate-100 hover:bg-white/4 font-medium'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              {getModuleIcon(m.icon, isActive)}
+                              <span className="truncate">
+                                {getShortModuleName(m.id, m.name_vi, m.name_en)}
+                              </span>
+                            </span>
+                            <span className="text-[11px] font-mono text-slate-400 shrink-0 ml-2">
+                              {count}/{m.items.length}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </aside>
+
+                  {/* Right Workspace: Compact Toolbar + Cards */}
+                  <div className="flex-1 min-w-0 w-full space-y-6">
+                    {/* Sleek Glass Toolbar + Standout Primary CTA */}
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {/* Frosted Search Input */}
+                        <div className="relative w-52">
+                          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder={
+                              lang === 'vi'
+                                ? 'Tìm kiếm nhanh...'
+                                : 'Quick search...'
+                            }
+                            className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white/4 backdrop-blur-md border border-white/8 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400/40 transition-colors"
+                          />
+                          {searchQuery && (
+                            <button
+                              type="button"
+                              onClick={() => setSearchQuery('')}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Quick Preset Buttons */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={applyRecommendedPreset}
+                            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 active:scale-98 ${
+                              presetMode === 'recommended'
+                                ? 'bg-sky-500/15 text-sky-200 border border-sky-400/25'
+                                : 'bg-white/4 hover:bg-white/8 text-slate-300 border border-white/8'
+                            }`}
+                          >
+                            {lang === 'vi' ? 'Khuyên dùng' : 'Recommended'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={applyMinimalPreset}
+                            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 active:scale-98 ${
+                              presetMode === 'minimal'
+                                ? 'bg-sky-500/15 text-sky-200 border border-sky-400/25'
+                                : 'bg-white/4 hover:bg-white/8 text-slate-300 border border-white/8'
+                            }`}
+                          >
+                            {lang === 'vi' ? 'Tối giản an toàn' : 'Minimal Safe'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={applySelectAll}
+                            className="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/4 hover:bg-white/8 text-slate-300 border border-white/8 transition-all duration-150 active:scale-98"
+                          >
+                            {lang === 'vi' ? 'Chọn tất cả' : 'Select All'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={applyDeselectAll}
+                            className="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/4 hover:bg-white/8 text-slate-400 hover:text-slate-200 border border-white/8 transition-all duration-150 active:scale-98"
+                          >
+                            {lang === 'vi' ? 'Bỏ chọn hết' : 'Clear All'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Single Prominent Primary CTA */}
+                      <button
+                        type="button"
+                        onClick={handleStartOptimization}
+                        disabled={selectedIds.size === 0 || dryRun === null}
+                        className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-98 ${
+                          selectedIds.size === 0 || dryRun === null
+                            ? 'bg-white/5 text-slate-500 border border-white/6 cursor-not-allowed'
+                            : 'bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_20px_rgba(14,165,233,0.28)]'
+                        }`}
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>
+                          {dryRun === null
+                            ? lang === 'vi'
+                              ? 'Đang khởi động...'
+                              : 'Initializing...'
+                            : dryRun
+                              ? lang === 'vi'
+                                ? `Chạy thử nghiệm (${selectedIds.size} mục)`
+                                : `Simulate Dry-Run (${selectedIds.size} items)`
+                              : lang === 'vi'
+                                ? `Bắt đầu dọn dẹp hệ thống (${selectedIds.size} mục)`
+                                : `Execute System Debloat (${selectedIds.size} items)`}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Keyed Module Sections with Blur+Slide Motion */}
+                    <div key={activeModuleId ?? 'all'} className="animate-view-enter space-y-7">
+                      {hasSearchResults ? (
+                        displayedModules.map((module) => (
+                          <ModuleCard
+                            key={module.id}
+                            module={module}
+                            selectedIds={selectedIds}
+                            onToggleItem={handleToggleItem}
+                            onToggleAllInModule={handleToggleAllInModule}
+                            onOpenAppxSelector={() => setIsAppxModalOpen(true)}
+                            lang={lang}
+                            searchFilter={searchQuery}
+                          />
+                        ))
+                      ) : (
+                        <div className="p-10 text-center rounded-2xl bg-white/3 border border-white/6 text-xs text-slate-400">
+                          {lang === 'vi'
+                            ? 'Không tìm thấy tính năng nào phù hợp với từ khóa tìm kiếm.'
+                            : 'No optimization tweaks match your search query.'}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -461,72 +628,23 @@ export function App() {
                 isAdmin={isAdmin}
               />
             )}
-          </main>
-        </div>
-
-        {/* Sticky Floating Action Bar at Bottom: Ghim cố định shrink-0 ở đáy cửa sổ khi ở tab Debloat */}
-        {currentTab === 'debloat' && (
-          <div className="shrink-0 p-4 bg-[#0F141F]/88 backdrop-blur-xl border-t border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_25px_50px_-12px_rgba(0,0,0,0.6)] z-30">
-            <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 px-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400">
-                  <CheckSquare className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-slate-200">
-                    <span>{lang === 'vi' ? 'Mục đã chọn: ' : 'Selected items: '}</span>
-                    <span className="font-mono text-sky-300 font-bold ml-1">
-                      {selectedIds.size} / {totalPossibleItems}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {dryRun === null
-                      ? lang === 'vi'
-                        ? 'Đang kiểm tra chế độ an toàn...'
-                        : 'Checking safety mode...'
-                      : dryRun
-                        ? lang === 'vi'
-                          ? 'Chế độ Thử nghiệm (Dry-Run): tính toán toàn bộ tiến trình, hoàn toàn không can thiệp Windows.'
-                          : 'Simulation Mode (Dry-Run): full calculation and logging without altering Windows.'
-                        : lang === 'vi'
-                          ? 'Chế độ Chạy thật: tự động tạo điểm khôi phục & bản sao lưu an toàn.'
-                          : 'Live Mode: automatic restore point and backup created.'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <button
-                  onClick={handleStartOptimization}
-                  disabled={selectedIds.size === 0 || dryRun === null}
-                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-[0.985] ${
-                    selectedIds.size === 0 || dryRun === null
-                      ? 'bg-white/5 text-slate-500 cursor-not-allowed border border-white/6 shadow-sm'
-                      : 'bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_14px_rgba(14,165,233,0.28)]'
-                  }`}
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>
-                    {dryRun === null
-                      ? lang === 'vi'
-                        ? 'Đang khởi động...'
-                        : 'Initializing...'
-                      : dryRun
-                        ? lang === 'vi'
-                          ? `Chạy thử nghiệm (${selectedIds.size} mục)`
-                          : `Simulate Dry-Run (${selectedIds.size} items)`
-                        : lang === 'vi'
-                          ? `Bắt đầu dọn dẹp hệ thống (${selectedIds.size} mục)`
-                          : `Execute System Debloat (${selectedIds.size} items)`}
-                  </span>
-                </button>
-              </div>
-            </div>
           </div>
-        )}
+        </main>
       </div>
 
-      {/* Admin Privilege Modal */}
+      {/* Floating Glass Dock Navigation */}
+      <FloatingDock
+        currentTab={currentTab}
+        onTabChange={(tab) => {
+          setCurrentTab(tab);
+          if (tab !== 'debloat') {
+            setActiveModuleId(null);
+          }
+        }}
+        lang={lang}
+      />
+
+      {/* Modals */}
       <AdminModal
         isOpen={isAdminModalOpen}
         onClose={() => setIsAdminModalOpen(false)}
@@ -534,7 +652,6 @@ export function App() {
         lang={lang}
       />
 
-      {/* Progress & Result Execution Modal */}
       <ExecutionModal
         isOpen={isExecuting}
         onClose={() => setIsExecuting(false)}
@@ -544,7 +661,6 @@ export function App() {
         lang={lang}
       />
 
-      {/* AppX Selector Modal */}
       <AppxSelectorModal
         isOpen={isAppxModalOpen}
         onClose={() => setIsAppxModalOpen(false)}
