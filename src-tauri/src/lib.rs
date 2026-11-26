@@ -1,0 +1,266 @@
+pub mod core;
+pub mod modules;
+
+use core::admin::{elevate_self, is_process_elevated};
+use core::appx_helper::{remove_appx_packages_batch, scan_installed_appx_packages, AppxPackageInfo};
+use core::backup::{
+    list_backups as core_list_backups, rollback_backup_by_id as core_rollback_backup, BackupData,
+};
+use core::cleaner::{clean_selected_categories, scan_all_cleaner_categories, CleanResult, CleanerCategory};
+use core::engine::{is_dry_run, run_optimization_pipeline, set_dry_run, ExecutionResult};
+use core::hardware::{detect_system_info, SystemInfo};
+use core::logger::{get_app_data_dir, read_all_logs};
+use core::quick_fixes::run_quick_fix as core_run_quick_fix;
+use core::startup::{scan_startup_items, set_startup_item_enabled, StartupItem};
+use modules::{get_all_modules, DebloatModule};
+use std::fs::File;
+use std::io::Write;
+use tauri::AppHandle;
+
+#[tauri::command]
+fn is_admin() -> bool {
+    is_process_elevated()
+}
+
+#[tauri::command]
+fn elevate_process() -> Result<(), String> {
+    elevate_self()
+}
+
+#[tauri::command]
+async fn get_system_info() -> Result<SystemInfo, String> {
+    tauri::async_runtime::spawn_blocking(detect_system_info)
+        .await
+        .map_err(|e| format!("Lỗi luồng đọc thông tin hệ thống: {}", e))
+}
+
+#[tauri::command]
+async fn get_hardware_info() -> Result<SystemInfo, String> {
+    get_system_info().await
+}
+
+#[tauri::command]
+fn get_modules() -> Vec<DebloatModule> {
+    get_all_modules()
+}
+
+#[tauri::command]
+fn get_dry_run_status() -> bool {
+    is_dry_run()
+}
+
+#[tauri::command]
+fn set_dry_run_status(enabled: bool) -> bool {
+    set_dry_run(enabled);
+    is_dry_run()
+}
+
+#[tauri::command]
+async fn apply_tweaks(
+    app: AppHandle,
+    selected_item_ids: Vec<String>,
+    dry_run: bool,
+) -> Result<ExecutionResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        run_optimization_pipeline(app, selected_item_ids, dry_run)
+    })
+    .await
+    .map_err(|e| format!("Lỗi luồng thực thi pipeline tối ưu: {}", e))?
+}
+
+#[tauri::command]
+async fn run_optimization(
+    app: AppHandle,
+    selected_item_ids: Vec<String>,
+    dry_run: bool,
+) -> Result<ExecutionResult, String> {
+    apply_tweaks(app, selected_item_ids, dry_run).await
+}
+
+#[tauri::command]
+async fn rollback_latest(backup_id: Option<String>, dry_run: bool) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        core_rollback_backup(backup_id, dry_run)
+    })
+    .await
+    .map_err(|e| format!("Lỗi luồng thực thi hoàn tác: {}", e))?
+}
+
+#[tauri::command]
+async fn list_backups() -> Vec<BackupData> {
+    tauri::async_runtime::spawn_blocking(core_list_backups)
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+async fn scan_installed_appx() -> Result<Vec<AppxPackageInfo>, String> {
+    tauri::async_runtime::spawn_blocking(scan_installed_appx_packages)
+        .await
+        .map_err(|e| format!("Lỗi luồng quét AppX: {}", e))?
+}
+
+#[tauri::command]
+async fn remove_custom_appx(package_names: Vec<String>, dry_run: bool) -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        remove_appx_packages_batch(&package_names, dry_run)
+    })
+    .await
+    .map_err(|e| format!("Lỗi luồng gỡ AppX: {}", e))?
+}
+
+#[tauri::command]
+async fn scan_cleaner_items() -> Result<Vec<CleanerCategory>, String> {
+    tauri::async_runtime::spawn_blocking(scan_all_cleaner_categories)
+        .await
+        .map_err(|e| format!("Lỗi luồng quét dọn rác: {}", e))
+}
+
+#[tauri::command]
+async fn clean_cache_items(category_ids: Vec<String>, dry_run: bool) -> Result<CleanResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        clean_selected_categories(&category_ids, dry_run)
+    })
+    .await
+    .map_err(|e| format!("Lỗi luồng dọn dẹp bộ nhớ đệm: {}", e))
+}
+
+#[tauri::command]
+async fn run_cleaner(category_ids: Vec<String>, dry_run: bool) -> Result<CleanResult, String> {
+    clean_cache_items(category_ids, dry_run).await
+}
+
+#[tauri::command]
+async fn get_startup_items() -> Result<Vec<StartupItem>, String> {
+    tauri::async_runtime::spawn_blocking(scan_startup_items)
+        .await
+        .map_err(|e| format!("Lỗi luồng quét ứng dụng khởi động: {}", e))
+}
+
+#[tauri::command]
+async fn list_startup_items() -> Result<Vec<StartupItem>, String> {
+    get_startup_items().await
+}
+
+#[tauri::command]
+async fn toggle_startup_item(id: String, enabled: bool, dry_run: bool) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        set_startup_item_enabled(&id, enabled, dry_run)
+    })
+    .await
+    .map_err(|e| format!("Lỗi luồng cập nhật ứng dụng khởi động: {}", e))?
+}
+
+#[tauri::command]
+async fn run_quick_fix_command(fix_id: String, dry_run: bool) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        core_run_quick_fix(&fix_id, dry_run)
+    })
+    .await
+    .map_err(|e| format!("Lỗi luồng thực thi sửa lỗi nhanh: {}", e))?
+}
+
+#[tauri::command]
+async fn run_quick_fix(fix_id: String, dry_run: bool) -> Result<String, String> {
+    run_quick_fix_command(fix_id, dry_run).await
+}
+
+fn export_diagnostics_sync() -> Result<String, String> {
+    let sys_info = detect_system_info();
+    let logs = read_all_logs();
+    let backups = core_list_backups();
+    let is_dry = is_dry_run();
+    let admin_status = is_process_elevated();
+
+    let diag_path = get_app_data_dir().join("diagnostics_report.txt");
+    let content = format!(
+        "===============================================\n\
+         MEYA DEBLOAT - BÁO CÁO CHẨN ĐOÁN HỆ THỐNG\n\
+         ===============================================\n\
+         Thời gian xuất: {}\n\
+         Quyền Administrator: {}\n\
+         Hệ điều hành: {}\n\
+         Phiên bản (Display Version): {}\n\
+         Build Number: {}\n\
+         Phiên bản SKU (Edition): {} ({})\n\
+         Dung lượng RAM: {} GB\n\
+         Loại ổ đĩa chính: {}\n\
+         Loại máy: {}\n\
+         Chế độ Dry-Run hiện tại: {}\n\
+         Số bản sao lưu đã tạo: {}\n\n\
+         --- LỜI GIẢI THÍCH CẤU HÌNH KHUYÊN DÙNG ---\n\
+         {}\n\n\
+         --- NHẬT KÝ HOẠT ĐỘNG GẦN ĐÂY ---\n\
+         {}\n",
+        chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
+        if admin_status { "Đã có quyền Admin" } else { "Quyền người dùng thường" },
+        sys_info.product_name,
+        sys_info.display_version,
+        sys_info.full_build,
+        sys_info.edition,
+        sys_info.edition_raw,
+        sys_info.ram_gb,
+        sys_info.drive_type,
+        sys_info.chassis_type,
+        is_dry,
+        backups.len(),
+        sys_info.recommended_preset.explanation_vi,
+        logs
+    );
+
+    let mut file = File::create(&diag_path)
+        .map_err(|e| format!("Lỗi tạo file chẩn đoán: {}", e))?;
+    file.write_all(content.as_bytes())
+        .map_err(|e| format!("Lỗi ghi file chẩn đoán: {}", e))?;
+
+    Ok(diag_path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+async fn export_diagnostics() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(export_diagnostics_sync)
+        .await
+        .map_err(|e| format!("Lỗi luồng xuất chẩn đoán: {}", e))?
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .setup(|app| {
+            if cfg!(debug_assertions) {
+                app.handle().plugin(
+                    tauri_plugin_log::Builder::default()
+                        .level(log::LevelFilter::Info)
+                        .build(),
+                )?;
+            }
+            core::logger::log_entry("INFO", "Meya Debloat Backend v0.1.0 khởi động thành công.");
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            is_admin,
+            elevate_process,
+            get_system_info,
+            get_hardware_info,
+            get_modules,
+            get_dry_run_status,
+            set_dry_run_status,
+            apply_tweaks,
+            run_optimization,
+            rollback_latest,
+            list_backups,
+            scan_installed_appx,
+            remove_custom_appx,
+            scan_cleaner_items,
+            clean_cache_items,
+            run_cleaner,
+            get_startup_items,
+            list_startup_items,
+            toggle_startup_item,
+            run_quick_fix_command,
+            run_quick_fix,
+            export_diagnostics
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while building tauri application");
+}

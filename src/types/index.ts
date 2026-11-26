@@ -1,0 +1,132 @@
+export type SafetyLevel = 'Safe' | 'Recommended' | 'Optional';
+
+export interface RecommendedPreset {
+  preset_name: string;
+  explanation_vi: string;
+  explanation_en: string;
+  recommended_item_ids: string[];
+  disable_sysmain_recommended: boolean;
+  disable_wsearch_recommended: boolean;
+}
+
+export interface SystemInfo {
+  edition: string;
+  edition_raw: string;
+  product_name: string;
+  display_version: string;
+  build_number: string;
+  ubr: number;
+  full_build: string;
+  ram_gb: number;
+  drive_type: string;
+  chassis_type: string;
+  recommended_preset: RecommendedPreset;
+}
+
+export interface DebloatItem {
+  id: string;
+  module_id: string;
+  name_vi: string;
+  name_en: string;
+  description_vi: string;
+  description_en: string;
+  safety_level: SafetyLevel;
+  default_enabled: boolean;
+  target_type: 'Appx' | 'Registry' | 'Service' | 'ScheduledTask' | 'Command' | string;
+  technical_details: string;
+}
+
+export interface DebloatModule {
+  id: string;
+  name_vi: string;
+  name_en: string;
+  description_vi: string;
+  description_en: string;
+  icon: string;
+  items: DebloatItem[];
+}
+
+export interface ProgressUpdate {
+  percentage: number;
+  step_name_vi: string;
+  step_name_en: string;
+  is_completed: boolean;
+  error?: string | null;
+}
+
+export interface ExecutionResult {
+  success: boolean;
+  dry_run: boolean;
+  total_items_processed: number;
+  backup_file_created?: string | null;
+  restore_point_created: boolean;
+  message_vi: string;
+  message_en: string;
+}
+
+export interface BackupData {
+  backup_id: string;
+  timestamp: string;
+  windows_build: string;
+  dry_run: boolean;
+  items_executed: string[];
+  registry_entries: Array<{
+    hive: string;
+    subkey: string;
+    value_name: string;
+    value_type: string;
+    original_data?: string | null;
+    key_existed: boolean;
+  }>;
+  service_entries: Array<{
+    service_name: string;
+    original_start_type: string;
+    original_status: string;
+  }>;
+  scheduled_task_entries: Array<{
+    task_path: string;
+    original_state: string;
+  }>;
+}
+
+export interface AppxPackageInfo {
+  name: string;
+  display_name: string;
+  package_full_name: string;
+  is_removable: boolean;
+  is_recommended: boolean;
+}
+
+export interface CleanerCategory {
+  id: string;
+  name_vi: string;
+  name_en: string;
+  description_vi: string;
+  description_en: string;
+  total_size_bytes: number;
+  file_count: number;
+  paths: string[];
+}
+
+export interface CleanResult {
+  success: boolean;
+  dry_run: boolean;
+  bytes_cleaned: number;
+  files_cleaned: number;
+  failed_count: number;
+  message_vi: string;
+  message_en: string;
+}
+
+export interface StartupItem {
+  id: string;
+  name: string;
+  command: string;
+  location: string;
+  enabled: boolean;
+  scope: string;
+}
+
+export type NavigationTab = 'debloat' | 'cleaner' | 'startup' | 'settings';
+
+export type Language = 'vi' | 'en';

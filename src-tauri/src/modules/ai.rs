@@ -1,0 +1,62 @@
+use super::types::{DebloatItem, DebloatModule, SafetyLevel};
+
+pub fn get_ai_module() -> DebloatModule {
+    DebloatModule {
+        id: "module_ai".to_string(),
+        name_vi: "Dọn dẹp Tính năng AI nền".to_string(),
+        name_en: "Windows AI Cleanup".to_string(),
+        description_vi: "Vô hiệu hóa Recall chụp màn hình liên tục, Click to Do và chuyển dịch vụ AI sang chế độ thủ công (Manual) để tiết kiệm tài nguyên.".to_string(),
+        description_en: "Disables background Windows Recall snapshots, Click to Do, and sets AI services to Manual mode to conserve resources.".to_string(),
+        icon: "Bot".to_string(),
+        items: vec![
+            DebloatItem {
+                id: "ai_disable_recall".to_string(),
+                module_id: "module_ai".to_string(),
+                name_vi: "Tắt tính năng chụp màn hình Recall & Windows Copilot".to_string(),
+                name_en: "Disable Windows Recall Snapshots & Copilot".to_string(),
+                description_vi: "Tắt hoàn toàn tính năng Recall chụp ảnh màn hình ngầm và phân tích dữ liệu nền.".to_string(),
+                description_en: "Completely disables background continuous screen snapshot analysis and local vector indexing.".to_string(),
+                safety_level: SafetyLevel::Recommended,
+                default_enabled: true,
+                target_type: "Registry".to_string(),
+                technical_details: "Policies WindowsAI + WindowsCopilot (TurnOffWindowsCopilot=1)".to_string(),
+            },
+            DebloatItem {
+                id: "ai_disable_click_to_do".to_string(),
+                module_id: "module_ai".to_string(),
+                name_vi: "Tắt tính năng quét ngữ cảnh Click to Do".to_string(),
+                name_en: "Disable Click to Do Context AI Scanning".to_string(),
+                description_vi: "Vô hiệu hóa tiến trình quét nội dung màn hình theo thời gian thực để gợi ý thao tác AI.".to_string(),
+                description_en: "Disables real-time screen content scanning used for context-aware AI suggestion popups.".to_string(),
+                safety_level: SafetyLevel::Recommended,
+                default_enabled: true,
+                target_type: "Registry".to_string(),
+                technical_details: "Policies WindowsAI (DisableClickToDo=1)".to_string(),
+            },
+            DebloatItem {
+                id: "ai_disable_edge_paint".to_string(),
+                module_id: "module_ai".to_string(),
+                name_vi: "Tắt các công cụ AI tích hợp trong Paint & Notepad".to_string(),
+                name_en: "Disable Embedded AI in Paint & Notepad".to_string(),
+                description_vi: "Tắt Cocreator tạo ảnh trong Paint và tính năng gợi ý soạn thảo AI trong Notepad.".to_string(),
+                description_en: "Disables Cocreator generative AI in Paint and rewrite assistants in Notepad.".to_string(),
+                safety_level: SafetyLevel::Safe,
+                default_enabled: true,
+                target_type: "Registry".to_string(),
+                technical_details: "Paint CocreatorEnabled=0 + Notepad EnableAiAssistant=0".to_string(),
+            },
+            DebloatItem {
+                id: "ai_service_fabric_manual".to_string(),
+                module_id: "module_ai".to_string(),
+                name_vi: "Chuyển dịch vụ Windows AI sang Chế độ thủ công (Manual)".to_string(),
+                name_en: "Set Windows AI Service to Manual Mode".to_string(),
+                description_vi: "Chuyển dịch vụ AI sang chế độ thủ công (chỉ khởi động khi cần, tuyệt đối không tắt hoàn toàn để đảm bảo hệ thống ổn định).".to_string(),
+                description_en: "Sets Windows AI background service start type to Manual (stops background idle loop without breaking Taskbar). Never disabled.".to_string(),
+                safety_level: SafetyLevel::Recommended,
+                default_enabled: true,
+                target_type: "Service".to_string(),
+                technical_details: "SYSTEM Services (Start=3 Manual)".to_string(),
+            },
+        ],
+    }
+}
