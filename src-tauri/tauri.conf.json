@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "meya-debloat",
+  "productName": "Meya Debloat",
   "version": "0.1.0",
   "identifier": "com.meya.debloat",
   "build": {
@@ -31,6 +31,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Meya",
+    "copyright": "Copyright (c) 2026 Meya",
+    "shortDescription": "Modern Windows 11 optimization and debloat utility",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

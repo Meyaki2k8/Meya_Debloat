@@ -93,9 +93,9 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
             {getStepText()}
           </p>
 
-          {/* Windows Restore Point vs Local Backup status banner */}
+          {/* Windows Restore Point status */}
           {result && !result.dry_run && (
-            <div className="w-full text-left p-3.5 rounded-xl bg-white/4 border border-white/8 text-xs space-y-1.5">
+            <div className="w-full text-left p-3.5 rounded-xl bg-white/4 border border-white/8 text-xs">
               {result.restore_point_created ? (
                 <div className="flex items-center gap-2 text-emerald-400 font-medium">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -110,16 +110,10 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
                   <Info className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'vi'
-                      ? 'Đã lưu bản sao lưu JSON cục bộ (Điểm khôi phục Windows bỏ qua do môi trường hoặc chính sách 24h).'
-                      : 'Local JSON snapshot saved (Windows restore point skipped due to environment or 24h limit).'}
+                      ? 'Điểm khôi phục Windows chưa được tạo. Bạn có thể kiểm tra và bật System Protection trong mục Khôi phục.'
+                      : 'Windows Restore Point was skipped. You can check and enable System Protection in the Restore tab.'}
                   </span>
                 </div>
-              )}
-              {result.backup_file_created && (
-                <p className="text-[11px] text-slate-400 font-mono truncate">
-                  {lang === 'vi' ? 'File sao lưu: ' : 'Backup file: '}
-                  {result.backup_file_created}
-                </p>
               )}
             </div>
           )}

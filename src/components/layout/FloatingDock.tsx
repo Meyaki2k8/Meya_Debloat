@@ -1,5 +1,5 @@
 import React from 'react';
-import { SlidersHorizontal, Trash2, Rocket, Settings } from 'lucide-react';
+import { SlidersHorizontal, Trash2, Rocket, History } from 'lucide-react';
 import type { NavigationTab, Language } from '../../types';
 
 interface FloatingDockProps {
@@ -43,12 +43,12 @@ const DOCK_ITEMS: DockItemConfig[] = [
     icon: Rocket,
   },
   {
-    id: 'settings',
-    labelVi: 'Cài đặt',
-    labelEn: 'Settings',
-    tooltipVi: 'Cài đặt, Sửa lỗi nhanh & Khôi phục',
-    tooltipEn: 'Settings, Quick Fixes & Recovery',
-    icon: Settings,
+    id: 'restore',
+    labelVi: 'Khôi phục',
+    labelEn: 'Restore',
+    tooltipVi: 'Điểm khôi phục Windows & Sửa lỗi nhanh',
+    tooltipEn: 'Windows Restore Points & Quick Repair',
+    icon: History,
   },
 ];
 

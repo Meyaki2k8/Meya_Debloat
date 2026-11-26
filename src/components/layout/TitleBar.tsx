@@ -1,23 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Minus, Square, Copy, X, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Minus, Square, Copy, X } from 'lucide-react';
 import type { Language } from '../../types';
 
 interface TitleBarProps {
-  isAdmin: boolean;
-  dryRun: boolean | null;
   lang: Language;
   onToggleLang: () => void;
-  onOpenAdminModal: () => void;
 }
 
-export const TitleBar: React.FC<TitleBarProps> = ({
-  isAdmin,
-  dryRun,
-  lang,
-  onToggleLang,
-  onOpenAdminModal,
-}) => {
+export const TitleBar: React.FC<TitleBarProps> = ({ lang, onToggleLang }) => {
   const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
@@ -101,54 +92,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       {/* Center Drag Spacer */}
       <div data-tauri-drag-region className="flex-1 h-full min-w-4" />
 
-      {/* Right: Status Pills + Language Segmented Pill + Windows 11 Controls (non-drag) */}
+      {/* Right: Language Segmented Pill + Windows 11 Window Controls (non-drag) */}
       <div className="flex items-center gap-2 h-full shrink-0">
-        {/* Compact Status Group */}
-        <div className="hidden sm:flex items-center gap-1.5">
-          {isAdmin ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-              <Shield className="w-3 h-3" />
-              <span>{lang === 'vi' ? 'Quản trị' : 'Admin'}</span>
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenAdminModal}
-              title={
-                lang === 'vi'
-                  ? 'Bấm để khởi động lại với quyền Quản trị'
-                  : 'Click to relaunch as Administrator'
-              }
-              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/20 transition-all duration-150 active:scale-98"
-            >
-              <ShieldAlert className="w-3 h-3" />
-              <span>{lang === 'vi' ? 'Cần Admin' : 'Needs Admin'}</span>
-            </button>
-          )}
-
-          {dryRun !== null && (
-            <span
-              className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border ${
-                dryRun
-                  ? 'bg-sky-500/10 text-sky-300 border-sky-500/20'
-                  : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
-              }`}
-            >
-              {dryRun ? (
-                <>
-                  <ShieldCheck className="w-3 h-3 text-sky-400" />
-                  <span>{lang === 'vi' ? 'Thử nghiệm' : 'Dry-Run'}</span>
-                </>
-              ) : (
-                <>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  <span>{lang === 'vi' ? 'Chạy thật' : 'Live'}</span>
-                </>
-              )}
-            </span>
-          )}
-        </div>
-
         {/* Language Segmented Pill VI | EN */}
         <div className="flex items-center p-0.5 rounded-lg bg-white/5 border border-white/8">
           <button
@@ -156,7 +101,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             onClick={() => {
               if (lang !== 'vi') onToggleLang();
             }}
-            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all duration-150 ${
+            className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold transition-all duration-150 ${
               lang === 'vi'
                 ? 'bg-white/12 text-white shadow-xs'
                 : 'text-slate-400 hover:text-slate-200'
@@ -169,7 +114,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             onClick={() => {
               if (lang !== 'en') onToggleLang();
             }}
-            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all duration-150 ${
+            className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold transition-all duration-150 ${
               lang === 'en'
                 ? 'bg-white/12 text-white shadow-xs'
                 : 'text-slate-400 hover:text-slate-200'

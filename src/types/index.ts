@@ -64,31 +64,6 @@ export interface ExecutionResult {
   message_en: string;
 }
 
-export interface BackupData {
-  backup_id: string;
-  timestamp: string;
-  windows_build: string;
-  dry_run: boolean;
-  items_executed: string[];
-  registry_entries: Array<{
-    hive: string;
-    subkey: string;
-    value_name: string;
-    value_type: string;
-    original_data?: string | null;
-    key_existed: boolean;
-  }>;
-  service_entries: Array<{
-    service_name: string;
-    original_start_type: string;
-    original_status: string;
-  }>;
-  scheduled_task_entries: Array<{
-    task_path: string;
-    original_state: string;
-  }>;
-}
-
 export interface AppxPackageInfo {
   name: string;
   display_name: string;
@@ -127,6 +102,36 @@ export interface StartupItem {
   scope: string;
 }
 
-export type NavigationTab = 'debloat' | 'cleaner' | 'startup' | 'settings';
+export interface RestorePointStatus {
+  rstrui_exists: boolean;
+  policy_blocked: boolean;
+  policy_disable_sr: boolean;
+  policy_disable_config: boolean;
+  vss_start_type: number | null;
+  vss_disabled: boolean;
+  swprv_start_type: number | null;
+  swprv_disabled: boolean;
+  system_protection_enabled: boolean;
+  is_healthy: boolean;
+  summary_vi: string;
+  summary_en: string;
+}
+
+export interface FixRestoreResult {
+  success: boolean;
+  rstrui_missing: boolean;
+  status: RestorePointStatus;
+  message_vi: string;
+  message_en: string;
+}
+
+export interface RestorePointEntry {
+  sequence_number: number;
+  description: string;
+  creation_time: string;
+  restore_point_type: string;
+}
+
+export type NavigationTab = 'debloat' | 'cleaner' | 'startup' | 'restore';
 
 export type Language = 'vi' | 'en';

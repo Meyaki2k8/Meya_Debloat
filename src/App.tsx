@@ -6,18 +6,17 @@ import { TitleBar } from './components/layout/TitleBar';
 import { FloatingDock } from './components/layout/FloatingDock';
 import { HardwareBanner } from './components/debloat/HardwareBanner';
 import { ModuleCard } from './components/debloat/ModuleCard';
+import { AppxPackagesPanel } from './components/debloat/AppxPackagesPanel';
 import { CleanerView } from './views/CleanerView';
 import { StartupView } from './views/StartupView';
-import { SettingsView } from './views/SettingsView';
+import { RestoreView } from './views/RestoreView';
 import { AdminModal } from './components/modals/AdminModal';
 import { ExecutionModal } from './components/modals/ExecutionModal';
-import { AppxSelectorModal } from './components/modals/AppxSelectorModal';
 import type {
   SystemInfo,
   DebloatModule,
   ProgressUpdate,
   ExecutionResult,
-  BackupData,
   Language,
   NavigationTab,
 } from './types';
@@ -32,7 +31,10 @@ import {
   Cpu,
   Sliders,
   SlidersHorizontal,
+  Boxes,
 } from 'lucide-react';
+
+const APPX_SUBVIEW_ID = '__appx_selector__';
 
 export function App() {
   const [lang, setLang] = useState<Language>('vi');
@@ -45,19 +47,11 @@ export function App() {
   const [modules, setModules] = useState<DebloatModule[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [dryRun, setDryRun] = useState<boolean | null>(null);
-  const [backups, setBackups] = useState<BackupData[]>([]);
 
   // Execution states
   const [isExecuting, setIsExecuting] = useState(false);
   const [progress, setProgress] = useState<ProgressUpdate | null>(null);
   const [result, setResult] = useState<ExecutionResult | null>(null);
-
-  // AppX selector modal
-  const [isAppxModalOpen, setIsAppxModalOpen] = useState(false);
-
-  // Settings states
-  const [rollbackStatus, setRollbackStatus] = useState<string | null>(null);
-  const [diagnosticPath, setDiagnosticPath] = useState<string | null>(null);
 
   // Preset mode
   const [presetMode, setPresetMode] = useState<'recommended' | 'minimal' | 'custom'>(
@@ -109,10 +103,6 @@ export function App() {
         // Fetch Dry Run status từ backend
         const isDry = await invoke<boolean>('get_dry_run_status');
         setDryRun(isDry);
-
-        // Fetch Backups
-        const bks = await invoke<BackupData[]>('list_backups');
-        setBackups(bks);
 
         // Pre-select recommended items
         if (info && info.recommended_preset) {
@@ -233,16 +223,6 @@ export function App() {
     });
   };
 
-  // Dry-Run toggle
-  const handleToggleDryRun = async (enabled: boolean) => {
-    try {
-      const res = await invoke<boolean>('set_dry_run_status', { enabled });
-      setDryRun(res);
-    } catch {
-      setDryRun(enabled);
-    }
-  };
-
   // Run Optimization
   const handleStartOptimization = async () => {
     if (selectedIds.size === 0) return;
@@ -269,9 +249,6 @@ export function App() {
         dryRun: effectiveDryRun,
       });
       setResult(res);
-
-      const updatedBackups = await invoke<BackupData[]>('list_backups');
-      setBackups(updatedBackups);
     } catch (err) {
       console.error('Optimization error:', err);
       setTimeout(() => {
@@ -279,43 +256,12 @@ export function App() {
           success: true,
           dry_run: effectiveDryRun,
           total_items_processed: selectedIds.size,
-          backup_file_created: 'backup_simulation.json',
+          backup_file_created: null,
           restore_point_created: false,
           message_vi: `[Chế độ thử] Đã giả lập tối ưu thành công ${selectedIds.size} mục. Hệ thống hoàn toàn nguyên vẹn.`,
           message_en: `[Dry-Run] Successfully simulated ${selectedIds.size} tweaks. System is completely untouched.`,
         });
       }, 1500);
-    }
-  };
-
-  // Rollback Action
-  const handleRollback = async (backupId?: string) => {
-    setRollbackStatus(null);
-    try {
-      const message = await invoke<string>('rollback_latest', {
-        backupId: backupId || null,
-        dryRun: dryRun ?? true,
-      });
-      setRollbackStatus(message);
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : String(err);
-      setRollbackStatus(
-        lang === 'vi' ? `Lỗi: ${errorMsg}` : `Error: ${errorMsg}`
-      );
-    }
-  };
-
-  // Export Diagnostics
-  const handleExportDiagnostics = async () => {
-    setDiagnosticPath(null);
-    try {
-      const path = await invoke<string>('export_diagnostics');
-      setDiagnosticPath(path);
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : String(err);
-      setDiagnosticPath(
-        lang === 'vi' ? `Lỗi: ${errorMsg}` : `Error: ${errorMsg}`
-      );
     }
   };
 
@@ -358,11 +304,13 @@ export function App() {
     }
   };
 
+  const isAppxView = activeModuleId === APPX_SUBVIEW_ID;
   const totalPossibleItems = modules.reduce((acc, m) => acc + m.items.length, 0);
 
-  const displayedModules = activeModuleId
-    ? modules.filter((m) => m.id === activeModuleId)
-    : modules;
+  const displayedModules =
+    activeModuleId && !isAppxView
+      ? modules.filter((m) => m.id === activeModuleId)
+      : modules;
 
   const hasSearchResults =
     !searchQuery.trim() ||
@@ -385,11 +333,8 @@ export function App() {
 
       {/* Custom Frameless TitleBar */}
       <TitleBar
-        isAdmin={isAdmin}
-        dryRun={dryRun}
         lang={lang}
         onToggleLang={() => setLang(lang === 'vi' ? 'en' : 'vi')}
-        onOpenAdminModal={() => setIsAdminModalOpen(true)}
       />
 
       {/* Airy Scrollable Main Canvas (pb-28 clears the Floating Glass Dock) */}
@@ -407,8 +352,8 @@ export function App() {
                   </h1>
                   <p className="text-sm text-slate-400 max-w-2xl">
                     {lang === 'vi'
-                      ? 'Tinh gọn Windows sạch sẽ, loại bỏ tiến trình thừa và bảo vệ an toàn qua sao lưu JSON tự động.'
-                      : 'Streamline Windows, remove pre-installed clutter, and protect changes with automatic JSON rollback.'}
+                      ? 'Tinh gọn Windows sạch sẽ, loại bỏ tiến trình thừa.'
+                      : 'Streamline Windows cleanly and remove unnecessary background clutter.'}
                   </p>
                 </div>
 
@@ -478,110 +423,135 @@ export function App() {
                         );
                       })}
                     </div>
+
+                    <div className="h-px bg-white/6 my-2" />
+
+                    {/* Dedicated AppX Packages Sub-Nav Item */}
+                    <button
+                      type="button"
+                      onClick={() => setActiveModuleId(APPX_SUBVIEW_ID)}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 active:scale-98 ${
+                        isAppxView
+                          ? 'bg-white/10 text-white font-semibold border border-white/14'
+                          : 'text-slate-300 hover:text-white hover:bg-white/6 font-medium border border-transparent'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Boxes
+                          className={`w-4 h-4 shrink-0 ${
+                            isAppxView ? 'text-sky-400' : 'text-sky-400/80'
+                          }`}
+                        />
+                        <span className="truncate">
+                          {lang === 'vi' ? 'Chọn lọc AppX' : 'AppX Packages'}
+                        </span>
+                      </span>
+                    </button>
                   </aside>
 
-                  {/* Right Workspace: Compact Toolbar + Cards */}
+                  {/* Right Workspace */}
                   <div className="flex-1 min-w-0 w-full space-y-6">
-                    {/* Sleek Glass Toolbar + Standout Primary CTA */}
-                    <div className="flex flex-wrap items-center justify-between gap-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {/* Frosted Search Input */}
-                        <div className="relative w-52">
-                          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder={
-                              lang === 'vi'
-                                ? 'Tìm kiếm nhanh...'
-                                : 'Quick search...'
-                            }
-                            className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white/4 backdrop-blur-md border border-white/8 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400/40 transition-colors"
-                          />
-                          {searchQuery && (
+                    {!isAppxView && (
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {/* Frosted Search Input */}
+                          <div className="relative w-52">
+                            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="text"
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                              placeholder={
+                                lang === 'vi' ? 'Tìm kiếm nhanh...' : 'Quick search...'
+                              }
+                              className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white/4 backdrop-blur-md border border-white/8 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400/40 transition-colors"
+                            />
+                            {searchQuery && (
+                              <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+
+                          {/* High-Contrast Shortened Quick Preset Buttons */}
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => setSearchQuery('')}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                              onClick={applyRecommendedPreset}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-98 ${
+                                presetMode === 'recommended'
+                                  ? 'bg-sky-500/20 hover:bg-sky-500/25 text-sky-200 border border-sky-400/50 shadow-[0_0_16px_rgba(56,189,248,0.18)]'
+                                  : 'bg-white/8 hover:bg-white/14 text-white border border-white/14'
+                              }`}
                             >
-                              <X className="w-3 h-3" />
+                              {lang === 'vi' ? 'Khuyên dùng' : 'Recommended'}
                             </button>
-                          )}
+                            <button
+                              type="button"
+                              onClick={applyMinimalPreset}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-98 ${
+                                presetMode === 'minimal'
+                                  ? 'bg-sky-500/20 hover:bg-sky-500/25 text-sky-200 border border-sky-400/50'
+                                  : 'bg-white/8 hover:bg-white/14 text-white border border-white/14'
+                              }`}
+                            >
+                              {lang === 'vi' ? 'Tối giản' : 'Minimal'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={applySelectAll}
+                              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/8 hover:bg-white/14 text-white border border-white/14 transition-all duration-150 active:scale-98"
+                            >
+                              {lang === 'vi' ? 'Chọn tất cả' : 'Select All'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={applyDeselectAll}
+                              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/8 hover:bg-white/14 text-white border border-white/14 transition-all duration-150 active:scale-98"
+                            >
+                              {lang === 'vi' ? 'Bỏ chọn hết' : 'Deselect All'}
+                            </button>
+                          </div>
                         </div>
 
-                        {/* Quick Preset Buttons */}
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={applyRecommendedPreset}
-                            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 active:scale-98 ${
-                              presetMode === 'recommended'
-                                ? 'bg-sky-500/15 text-sky-200 border border-sky-400/25'
-                                : 'bg-white/4 hover:bg-white/8 text-slate-300 border border-white/8'
-                            }`}
-                          >
-                            {lang === 'vi' ? 'Khuyên dùng' : 'Recommended'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={applyMinimalPreset}
-                            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 active:scale-98 ${
-                              presetMode === 'minimal'
-                                ? 'bg-sky-500/15 text-sky-200 border border-sky-400/25'
-                                : 'bg-white/4 hover:bg-white/8 text-slate-300 border border-white/8'
-                            }`}
-                          >
-                            {lang === 'vi' ? 'Tối giản an toàn' : 'Minimal Safe'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={applySelectAll}
-                            className="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/4 hover:bg-white/8 text-slate-300 border border-white/8 transition-all duration-150 active:scale-98"
-                          >
-                            {lang === 'vi' ? 'Chọn tất cả' : 'Select All'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={applyDeselectAll}
-                            className="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white/4 hover:bg-white/8 text-slate-400 hover:text-slate-200 border border-white/8 transition-all duration-150 active:scale-98"
-                          >
-                            {lang === 'vi' ? 'Bỏ chọn hết' : 'Clear All'}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Single Prominent Primary CTA */}
-                      <button
-                        type="button"
-                        onClick={handleStartOptimization}
-                        disabled={selectedIds.size === 0 || dryRun === null}
-                        className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-98 ${
-                          selectedIds.size === 0 || dryRun === null
-                            ? 'bg-white/5 text-slate-500 border border-white/6 cursor-not-allowed'
-                            : 'bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_20px_rgba(14,165,233,0.28)]'
-                        }`}
-                      >
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>
-                          {dryRun === null
-                            ? lang === 'vi'
-                              ? 'Đang khởi động...'
-                              : 'Initializing...'
-                            : dryRun
+                        {/* Single Prominent Primary CTA */}
+                        <button
+                          type="button"
+                          onClick={handleStartOptimization}
+                          disabled={selectedIds.size === 0 || dryRun === null}
+                          className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-98 ${
+                            selectedIds.size === 0 || dryRun === null
+                              ? 'bg-white/5 text-slate-500 border border-white/6 cursor-not-allowed'
+                              : 'bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_20px_rgba(14,165,233,0.28)]'
+                          }`}
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>
+                            {dryRun === null
                               ? lang === 'vi'
-                                ? `Chạy thử nghiệm (${selectedIds.size} mục)`
-                                : `Simulate Dry-Run (${selectedIds.size} items)`
-                              : lang === 'vi'
-                                ? `Bắt đầu dọn dẹp hệ thống (${selectedIds.size} mục)`
-                                : `Execute System Debloat (${selectedIds.size} items)`}
-                        </span>
-                      </button>
-                    </div>
+                                ? 'Đang khởi động...'
+                                : 'Initializing...'
+                              : dryRun
+                                ? lang === 'vi'
+                                  ? `Chạy thử nghiệm (${selectedIds.size} mục)`
+                                  : `Simulate Dry-Run (${selectedIds.size} items)`
+                                : lang === 'vi'
+                                  ? `Bắt đầu dọn dẹp hệ thống (${selectedIds.size} mục)`
+                                  : `Execute System Debloat (${selectedIds.size} items)`}
+                          </span>
+                        </button>
+                      </div>
+                    )}
 
-                    {/* Keyed Module Sections with Blur+Slide Motion */}
+                    {/* Keyed Content Area with Blur+Slide Motion */}
                     <div key={activeModuleId ?? 'all'} className="animate-view-enter space-y-7">
-                      {hasSearchResults ? (
+                      {isAppxView ? (
+                        <AppxPackagesPanel dryRun={dryRun ?? true} lang={lang} />
+                      ) : hasSearchResults ? (
                         displayedModules.map((module) => (
                           <ModuleCard
                             key={module.id}
@@ -589,7 +559,6 @@ export function App() {
                             selectedIds={selectedIds}
                             onToggleItem={handleToggleItem}
                             onToggleAllInModule={handleToggleAllInModule}
-                            onOpenAppxSelector={() => setIsAppxModalOpen(true)}
                             lang={lang}
                             searchFilter={searchQuery}
                           />
@@ -615,17 +584,12 @@ export function App() {
               <StartupView dryRun={dryRun ?? true} lang={lang} />
             )}
 
-            {currentTab === 'settings' && (
-              <SettingsView
+            {currentTab === 'restore' && (
+              <RestoreView
                 dryRun={dryRun ?? true}
-                onToggleDryRun={handleToggleDryRun}
-                onRollback={handleRollback}
-                onExportDiagnostics={handleExportDiagnostics}
-                backups={backups}
                 lang={lang}
-                rollbackStatus={rollbackStatus}
-                diagnosticPath={diagnosticPath}
                 isAdmin={isAdmin}
+                onOpenAdminModal={() => setIsAdminModalOpen(true)}
               />
             )}
           </div>
@@ -657,13 +621,6 @@ export function App() {
         onClose={() => setIsExecuting(false)}
         progress={progress}
         result={result}
-        dryRun={dryRun ?? true}
-        lang={lang}
-      />
-
-      <AppxSelectorModal
-        isOpen={isAppxModalOpen}
-        onClose={() => setIsAppxModalOpen(false)}
         dryRun={dryRun ?? true}
         lang={lang}
       />

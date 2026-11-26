@@ -4,20 +4,29 @@ pub mod modules;
 pub mod winapi;
 
 use core::backup::{
-    list_backups as core_list_backups, rollback_backup_by_id as core_rollback_backup, BackupData,
+    BackupData, list_backups as core_list_backups, rollback_backup_by_id as core_rollback_backup,
 };
-use core::engine::{is_dry_run, run_optimization_pipeline, set_dry_run, ExecutionResult};
-use core::hardware::{detect_system_info, SystemInfo};
+use core::engine::{ExecutionResult, is_dry_run, run_optimization_pipeline, set_dry_run};
+use core::hardware::{SystemInfo, detect_system_info};
 use core::logger::{get_app_data_dir, read_all_logs};
-use features::cleaner::{clean_selected_categories, scan_all_cleaner_categories, CleanResult, CleanerCategory};
+use core::restore_point::{
+    FixRestoreResult, RestorePointEntry, RestorePointStatus, check_restore_point_status_sync,
+    create_restore_point_manual_sync, fix_restore_point_issues_sync, list_restore_points_sync,
+    open_logs_folder_sync, open_system_restore_ui_sync,
+};
+use features::cleaner::{
+    CleanResult, CleanerCategory, clean_selected_categories, scan_all_cleaner_categories,
+};
 use features::quick_fixes::run_quick_fix as core_run_quick_fix;
-use features::startup::{scan_startup_items, set_startup_item_enabled, StartupItem};
-use modules::{get_all_modules, DebloatModule};
+use features::startup::{StartupItem, scan_startup_items, set_startup_item_enabled};
+use modules::{DebloatModule, get_all_modules};
 use std::fs::File;
 use std::io::Write;
 use tauri::AppHandle;
 use winapi::admin::{elevate_self, is_process_elevated};
-use winapi::appx_helper::{remove_appx_packages_batch, scan_installed_appx_packages, AppxPackageInfo};
+use winapi::appx_helper::{
+    AppxPackageInfo, remove_appx_packages_batch, scan_installed_appx_packages,
+};
 
 #[tauri::command]
 fn is_admin() -> bool {
@@ -35,7 +44,6 @@ async fn get_system_info() -> Result<SystemInfo, String> {
         .await
         .map_err(|e| format!("Lỗi luồng đọc thông tin hệ thống: {}", e))
 }
-
 
 #[tauri::command]
 fn get_modules() -> Vec<DebloatModule> {
@@ -66,14 +74,11 @@ async fn apply_tweaks(
     .map_err(|e| format!("Lỗi luồng thực thi pipeline tối ưu: {}", e))?
 }
 
-
 #[tauri::command]
 async fn rollback_latest(backup_id: Option<String>, dry_run: bool) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        core_rollback_backup(backup_id, dry_run)
-    })
-    .await
-    .map_err(|e| format!("Lỗi luồng thực thi hoàn tác: {}", e))?
+    tauri::async_runtime::spawn_blocking(move || core_rollback_backup(backup_id, dry_run))
+        .await
+        .map_err(|e| format!("Lỗi luồng thực thi hoàn tác: {}", e))?
 }
 
 #[tauri::command]
@@ -107,14 +112,14 @@ async fn scan_cleaner_items() -> Result<Vec<CleanerCategory>, String> {
 }
 
 #[tauri::command]
-async fn clean_cache_items(category_ids: Vec<String>, dry_run: bool) -> Result<CleanResult, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        clean_selected_categories(&category_ids, dry_run)
-    })
-    .await
-    .map_err(|e| format!("Lỗi luồng dọn dẹp bộ nhớ đệm: {}", e))
+async fn clean_cache_items(
+    category_ids: Vec<String>,
+    dry_run: bool,
+) -> Result<CleanResult, String> {
+    tauri::async_runtime::spawn_blocking(move || clean_selected_categories(&category_ids, dry_run))
+        .await
+        .map_err(|e| format!("Lỗi luồng dọn dẹp bộ nhớ đệm: {}", e))
 }
-
 
 #[tauri::command]
 async fn get_startup_items() -> Result<Vec<StartupItem>, String> {
@@ -123,25 +128,19 @@ async fn get_startup_items() -> Result<Vec<StartupItem>, String> {
         .map_err(|e| format!("Lỗi luồng quét ứng dụng khởi động: {}", e))
 }
 
-
 #[tauri::command]
 async fn toggle_startup_item(id: String, enabled: bool, dry_run: bool) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        set_startup_item_enabled(&id, enabled, dry_run)
-    })
-    .await
-    .map_err(|e| format!("Lỗi luồng cập nhật ứng dụng khởi động: {}", e))?
+    tauri::async_runtime::spawn_blocking(move || set_startup_item_enabled(&id, enabled, dry_run))
+        .await
+        .map_err(|e| format!("Lỗi luồng cập nhật ứng dụng khởi động: {}", e))?
 }
 
 #[tauri::command]
 async fn run_quick_fix_command(fix_id: String, dry_run: bool) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        core_run_quick_fix(&fix_id, dry_run)
-    })
-    .await
-    .map_err(|e| format!("Lỗi luồng thực thi sửa lỗi nhanh: {}", e))?
+    tauri::async_runtime::spawn_blocking(move || core_run_quick_fix(&fix_id, dry_run))
+        .await
+        .map_err(|e| format!("Lỗi luồng thực thi sửa lỗi nhanh: {}", e))?
 }
-
 
 fn export_diagnostics_sync() -> Result<String, String> {
     let sys_info = detect_system_info();
@@ -171,7 +170,11 @@ fn export_diagnostics_sync() -> Result<String, String> {
          --- NHẬT KÝ HOẠT ĐỘNG GẦN ĐÂY ---\n\
          {}\n",
         chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
-        if admin_status { "Đã có quyền Admin" } else { "Quyền người dùng thường" },
+        if admin_status {
+            "Đã có quyền Admin"
+        } else {
+            "Quyền người dùng thường"
+        },
         sys_info.product_name,
         sys_info.display_version,
         sys_info.full_build,
@@ -186,8 +189,8 @@ fn export_diagnostics_sync() -> Result<String, String> {
         logs
     );
 
-    let mut file = File::create(&diag_path)
-        .map_err(|e| format!("Lỗi tạo file chẩn đoán: {}", e))?;
+    let mut file =
+        File::create(&diag_path).map_err(|e| format!("Lỗi tạo file chẩn đoán: {}", e))?;
     file.write_all(content.as_bytes())
         .map_err(|e| format!("Lỗi ghi file chẩn đoán: {}", e))?;
 
@@ -199,6 +202,48 @@ async fn export_diagnostics() -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(export_diagnostics_sync)
         .await
         .map_err(|e| format!("Lỗi luồng xuất chẩn đoán: {}", e))?
+}
+
+#[tauri::command]
+async fn check_restore_point_status() -> Result<RestorePointStatus, String> {
+    tauri::async_runtime::spawn_blocking(check_restore_point_status_sync)
+        .await
+        .map_err(|e| format!("Lỗi kiểm tra trạng thái Khôi phục: {}", e))
+}
+
+#[tauri::command]
+async fn fix_restore_point_issues() -> Result<FixRestoreResult, String> {
+    tauri::async_runtime::spawn_blocking(fix_restore_point_issues_sync)
+        .await
+        .map_err(|e| format!("Lỗi luồng sửa lỗi Khôi phục: {}", e))?
+}
+
+#[tauri::command]
+async fn list_restore_points() -> Result<Vec<RestorePointEntry>, String> {
+    tauri::async_runtime::spawn_blocking(list_restore_points_sync)
+        .await
+        .map_err(|e| format!("Lỗi đọc danh sách Điểm khôi phục: {}", e))?
+}
+
+#[tauri::command]
+async fn create_restore_point_manual(description: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || create_restore_point_manual_sync(description))
+        .await
+        .map_err(|e| format!("Lỗi luồng tạo Điểm khôi phục: {}", e))?
+}
+
+#[tauri::command]
+async fn open_system_restore_ui() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(open_system_restore_ui_sync)
+        .await
+        .map_err(|e| format!("Lỗi mở trình Khôi phục Windows: {}", e))?
+}
+
+#[tauri::command]
+async fn open_logs_folder() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(open_logs_folder_sync)
+        .await
+        .map_err(|e| format!("Lỗi mở thư mục nhật ký: {}", e))?
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -232,7 +277,13 @@ pub fn run() {
             get_startup_items,
             toggle_startup_item,
             run_quick_fix_command,
-            export_diagnostics
+            export_diagnostics,
+            check_restore_point_status,
+            fix_restore_point_issues,
+            list_restore_points,
+            create_restore_point_manual,
+            open_system_restore_ui,
+            open_logs_folder
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

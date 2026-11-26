@@ -1,5 +1,5 @@
 import React from 'react';
-import { Package, Bot, Cpu, Sliders, Layers, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { Package, Bot, Cpu, Sliders, Layers, ChevronDown, ChevronUp } from 'lucide-react';
 import type { DebloatModule, SafetyLevel, Language } from '../../types';
 
 interface ModuleCardProps {
@@ -7,7 +7,6 @@ interface ModuleCardProps {
   selectedIds: Set<string>;
   onToggleItem: (id: string) => void;
   onToggleAllInModule: (module: DebloatModule) => void;
-  onOpenAppxSelector?: () => void;
   lang: Language;
   searchFilter?: string;
 }
@@ -17,7 +16,6 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
   selectedIds,
   onToggleItem,
   onToggleAllInModule,
-  onOpenAppxSelector,
   lang,
   searchFilter = '',
 }) => {
@@ -86,7 +84,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 
   return (
     <section className="space-y-3.5">
-      {/* Open Section Header (no heavy nested outer frame) */}
+      {/* Open Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-white/6">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/8 flex items-center justify-center shrink-0">
@@ -109,26 +107,10 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
 
         {/* Quick Section Controls */}
         <div className="flex items-center justify-end gap-2 self-end sm:self-center shrink-0">
-          {module.id === 'module_appx' && onOpenAppxSelector && (
-            <button
-              type="button"
-              onClick={onOpenAppxSelector}
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-white/4 hover:bg-white/8 text-slate-300 hover:text-white border border-white/8 transition-all duration-150 active:scale-98"
-              title={
-                lang === 'vi'
-                  ? 'Mở danh sách UWP chi tiết để chọn'
-                  : 'Open detailed UWP selector'
-              }
-            >
-              <span>{lang === 'vi' ? 'Chọn lọc AppX' : 'AppX Selector'}</span>
-              <ExternalLink className="w-3 h-3 text-sky-400" />
-            </button>
-          )}
-
           <button
             type="button"
             onClick={() => onToggleAllInModule(module)}
-            className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-white/4 hover:bg-white/8 text-slate-300 hover:text-white border border-white/8 transition-all duration-150 active:scale-98"
+            className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-slate-200 hover:text-white border border-white/10 transition-all duration-150 active:scale-98"
           >
             {allSelected
               ? lang === 'vi'
@@ -142,7 +124,7 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
-            className="p-1.5 rounded-lg bg-white/4 hover:bg-white/8 text-slate-400 hover:text-slate-200 border border-white/8 transition-all duration-150 active:scale-98"
+            className="p-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-slate-400 hover:text-slate-200 border border-white/10 transition-all duration-150 active:scale-98"
             title={
               expanded
                 ? lang === 'vi'
