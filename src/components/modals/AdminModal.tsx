@@ -1,6 +1,6 @@
 import React from 'react';
 import { ShieldAlert, ArrowUpRight, ShieldCheck } from 'lucide-react';
-import type { Language } from '../types';
+import type { Language } from '../../types';
 
 interface AdminModalProps {
   isOpen: boolean;

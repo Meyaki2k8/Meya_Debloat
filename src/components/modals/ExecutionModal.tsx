@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, ShieldCheck, AlertCircle, Loader2, Info } from 'lucide-react';
-import type { ProgressUpdate, ExecutionResult, Language } from '../types';
+import type { ProgressUpdate, ExecutionResult, Language } from '../../types';
 
 interface ExecutionModalProps {
   isOpen: boolean;

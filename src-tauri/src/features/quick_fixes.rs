@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-use super::logger::log_entry;
-use super::process_helper::run_command_with_timeout;
-use super::service_helper::set_service_start_type;
+use crate::core::logger::log_entry;
+use crate::winapi::process_helper::run_command_with_timeout;
+use crate::winapi::service_helper::set_service_start_type;
 
 /// 1. Khởi động lại Windows Explorer (ẩn cửa sổ, có timeout)
 pub fn restart_explorer(dry_run: bool) -> Result<String, String> {

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
-use super::logger::log_entry;
+use crate::core::logger::log_entry;
 
 /// Cờ Win32 CREATE_NO_WINDOW (0x08000000)
 /// Ngăn chặn tuyệt đối cửa sổ console / cmd / powershell bật lên màn hình

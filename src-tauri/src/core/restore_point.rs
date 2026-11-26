@@ -1,5 +1,5 @@
 use super::logger::log_entry;
-use super::process_helper::{run_powershell_script, RESTORE_POINT_TIMEOUT};
+use crate::winapi::process_helper::{run_powershell_script, RESTORE_POINT_TIMEOUT};
 
 /// Tạo điểm khôi phục hệ thống (Windows System Restore Point) trước khi thực thi
 /// Chạy theo cơ chế lỗi mềm (soft-fail) và trả về bool để UI hiển thị trung thực.

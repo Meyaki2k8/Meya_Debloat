@@ -1,6 +1,6 @@
 import React from 'react';
 import { Cpu, HardDrive, Laptop, Monitor, Sparkles, CheckCircle2 } from 'lucide-react';
-import type { SystemInfo, Language } from '../types';
+import type { SystemInfo, Language } from '../../types';
 
 interface HardwareBannerProps {
   systemInfo: SystemInfo | null;

@@ -4,15 +4,15 @@ use std::thread;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
-use super::appx_helper::{remove_appx_packages_batch, DEFAULT_JUNK_PACKAGES};
+use crate::winapi::appx_helper::{remove_appx_packages_batch, DEFAULT_JUNK_PACKAGES};
 use super::backup::{capture_system_snapshot, save_backup};
 use super::hardware::detect_system_info;
 use super::logger::log_entry;
-use super::process_helper::{run_command_with_timeout, ONEDRIVE_TIMEOUT};
-use super::registry_helper::{set_registry_dword, set_registry_sz};
+use crate::winapi::process_helper::{run_command_with_timeout, ONEDRIVE_TIMEOUT};
+use crate::winapi::registry_helper::{set_registry_dword, set_registry_sz};
 use super::restore_point::create_system_restore_point;
-use super::service_helper::set_service_start_type;
-use super::task_helper::disable_scheduled_task;
+use crate::winapi::service_helper::set_service_start_type;
+use crate::winapi::task_helper::disable_scheduled_task;
 
 pub static DRY_RUN_DEFAULT: AtomicBool = AtomicBool::new(cfg!(debug_assertions));
 

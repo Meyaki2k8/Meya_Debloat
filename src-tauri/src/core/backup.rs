@@ -5,9 +5,9 @@ use std::io::{BufReader, Write};
 use std::path::PathBuf;
 
 use super::logger::{get_app_data_dir, log_entry};
-use super::registry_helper::{read_registry_snapshot, restore_registry_entry};
-use super::service_helper::{get_service_start_type, restore_service_entry};
-use super::task_helper::{enable_scheduled_task, get_scheduled_task_state};
+use crate::winapi::registry_helper::{read_registry_snapshot, restore_registry_entry};
+use crate::winapi::service_helper::{get_service_start_type, restore_service_entry};
+use crate::winapi::task_helper::{enable_scheduled_task, get_scheduled_task_state};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RegistryBackupEntry {

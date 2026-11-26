@@ -1,21 +1,23 @@
 pub mod core;
+pub mod features;
 pub mod modules;
+pub mod winapi;
 
-use core::admin::{elevate_self, is_process_elevated};
-use core::appx_helper::{remove_appx_packages_batch, scan_installed_appx_packages, AppxPackageInfo};
 use core::backup::{
     list_backups as core_list_backups, rollback_backup_by_id as core_rollback_backup, BackupData,
 };
-use core::cleaner::{clean_selected_categories, scan_all_cleaner_categories, CleanResult, CleanerCategory};
 use core::engine::{is_dry_run, run_optimization_pipeline, set_dry_run, ExecutionResult};
 use core::hardware::{detect_system_info, SystemInfo};
 use core::logger::{get_app_data_dir, read_all_logs};
-use core::quick_fixes::run_quick_fix as core_run_quick_fix;
-use core::startup::{scan_startup_items, set_startup_item_enabled, StartupItem};
+use features::cleaner::{clean_selected_categories, scan_all_cleaner_categories, CleanResult, CleanerCategory};
+use features::quick_fixes::run_quick_fix as core_run_quick_fix;
+use features::startup::{scan_startup_items, set_startup_item_enabled, StartupItem};
 use modules::{get_all_modules, DebloatModule};
 use std::fs::File;
 use std::io::Write;
 use tauri::AppHandle;
+use winapi::admin::{elevate_self, is_process_elevated};
+use winapi::appx_helper::{remove_appx_packages_batch, scan_installed_appx_packages, AppxPackageInfo};
 
 #[tauri::command]
 fn is_admin() -> bool {
@@ -34,10 +36,6 @@ async fn get_system_info() -> Result<SystemInfo, String> {
         .map_err(|e| format!("Lỗi luồng đọc thông tin hệ thống: {}", e))
 }
 
-#[tauri::command]
-async fn get_hardware_info() -> Result<SystemInfo, String> {
-    get_system_info().await
-}
 
 #[tauri::command]
 fn get_modules() -> Vec<DebloatModule> {
@@ -68,14 +66,6 @@ async fn apply_tweaks(
     .map_err(|e| format!("Lỗi luồng thực thi pipeline tối ưu: {}", e))?
 }
 
-#[tauri::command]
-async fn run_optimization(
-    app: AppHandle,
-    selected_item_ids: Vec<String>,
-    dry_run: bool,
-) -> Result<ExecutionResult, String> {
-    apply_tweaks(app, selected_item_ids, dry_run).await
-}
 
 #[tauri::command]
 async fn rollback_latest(backup_id: Option<String>, dry_run: bool) -> Result<String, String> {
@@ -125,10 +115,6 @@ async fn clean_cache_items(category_ids: Vec<String>, dry_run: bool) -> Result<C
     .map_err(|e| format!("Lỗi luồng dọn dẹp bộ nhớ đệm: {}", e))
 }
 
-#[tauri::command]
-async fn run_cleaner(category_ids: Vec<String>, dry_run: bool) -> Result<CleanResult, String> {
-    clean_cache_items(category_ids, dry_run).await
-}
 
 #[tauri::command]
 async fn get_startup_items() -> Result<Vec<StartupItem>, String> {
@@ -137,10 +123,6 @@ async fn get_startup_items() -> Result<Vec<StartupItem>, String> {
         .map_err(|e| format!("Lỗi luồng quét ứng dụng khởi động: {}", e))
 }
 
-#[tauri::command]
-async fn list_startup_items() -> Result<Vec<StartupItem>, String> {
-    get_startup_items().await
-}
 
 #[tauri::command]
 async fn toggle_startup_item(id: String, enabled: bool, dry_run: bool) -> Result<(), String> {
@@ -160,10 +142,6 @@ async fn run_quick_fix_command(fix_id: String, dry_run: bool) -> Result<String, 
     .map_err(|e| format!("Lỗi luồng thực thi sửa lỗi nhanh: {}", e))?
 }
 
-#[tauri::command]
-async fn run_quick_fix(fix_id: String, dry_run: bool) -> Result<String, String> {
-    run_quick_fix_command(fix_id, dry_run).await
-}
 
 fn export_diagnostics_sync() -> Result<String, String> {
     let sys_info = detect_system_info();
@@ -241,24 +219,19 @@ pub fn run() {
             is_admin,
             elevate_process,
             get_system_info,
-            get_hardware_info,
             get_modules,
             get_dry_run_status,
             set_dry_run_status,
             apply_tweaks,
-            run_optimization,
             rollback_latest,
             list_backups,
             scan_installed_appx,
             remove_custom_appx,
             scan_cleaner_items,
             clean_cache_items,
-            run_cleaner,
             get_startup_items,
-            list_startup_items,
             toggle_startup_item,
             run_quick_fix_command,
-            run_quick_fix,
             export_diagnostics
         ])
         .run(tauri::generate_context!())

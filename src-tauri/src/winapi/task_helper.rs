@@ -1,4 +1,4 @@
-use super::logger::log_entry;
+use crate::core::logger::log_entry;
 use super::process_helper::{run_schtasks, SCHTASKS_TIMEOUT};
 
 /// Đọc trạng thái hiện tại của Scheduled Task ("Ready", "Disabled", "Running", "Unknown")

@@ -12,7 +12,7 @@ import {
   AlertCircle,
   Sparkles,
 } from 'lucide-react';
-import type { AppxPackageInfo, Language } from '../types';
+import type { AppxPackageInfo, Language } from '../../types';
 
 interface AppxSelectorModalProps {
   isOpen: boolean;

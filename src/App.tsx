@@ -2,15 +2,15 @@ import { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Sidebar } from './components/Sidebar';
-import { HardwareBanner } from './components/HardwareBanner';
-import { ModuleCard } from './components/ModuleCard';
-import { CleanerView } from './components/CleanerView';
-import { StartupView } from './components/StartupView';
-import { SettingsView } from './components/SettingsView';
-import { AdminModal } from './components/AdminModal';
-import { ExecutionModal } from './components/ExecutionModal';
-import { AppxSelectorModal } from './components/AppxSelectorModal';
+import { Sidebar } from './components/layout/Sidebar';
+import { HardwareBanner } from './components/debloat/HardwareBanner';
+import { ModuleCard } from './components/debloat/ModuleCard';
+import { CleanerView } from './views/CleanerView';
+import { StartupView } from './views/StartupView';
+import { SettingsView } from './views/SettingsView';
+import { AdminModal } from './components/modals/AdminModal';
+import { ExecutionModal } from './components/modals/ExecutionModal';
+import { AppxSelectorModal } from './components/modals/AppxSelectorModal';
 import type {
   SystemInfo,
   DebloatModule,

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use super::logger::log_entry;
+use crate::core::logger::log_entry;
 use super::process_helper::{run_powershell_script, APPX_TIMEOUT};
 
 /// Danh sách trắng khóa cứng tuyệt đối (Hard Whitelist) các ứng dụng UWP cốt lõi của Windows
@@ -259,9 +259,4 @@ pub fn remove_appx_packages_batch(package_names: &[String], dry_run: bool) -> Re
     );
 
     Ok(safe_packages.len())
-}
-
-/// Gỡ bỏ gói AppX 2 lớp đơn lẻ (tận dụng hàm batch)
-pub fn remove_appx_package_twolayer(package_name: &str, dry_run: bool) -> Result<(), String> {
-    remove_appx_packages_batch(&[package_name.to_string()], dry_run).map(|_| ())
 }

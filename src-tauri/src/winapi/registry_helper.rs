@@ -1,7 +1,7 @@
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE};
 use winreg::RegKey;
 
-use super::logger::log_entry;
+use crate::core::logger::log_entry;
 
 pub fn get_predef_key(hive: &str) -> Option<RegKey> {
     match hive {

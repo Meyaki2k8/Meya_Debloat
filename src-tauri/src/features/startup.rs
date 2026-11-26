@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE};
 use winreg::{RegKey, RegValue};
 
-use super::logger::log_entry;
+use crate::core::logger::log_entry;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StartupItem {

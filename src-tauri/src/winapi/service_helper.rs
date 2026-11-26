@@ -1,4 +1,4 @@
-use super::logger::log_entry;
+use crate::core::logger::log_entry;
 use super::registry_helper::{read_registry_snapshot, set_registry_dword};
 
 /// Đọc loại khởi động (Start Type) của Windows Service qua Registry trực tiếp

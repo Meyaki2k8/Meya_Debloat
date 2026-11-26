@@ -1,6 +1,6 @@
 import React from 'react';
 import { Package, Bot, Cpu, Sliders, Layers, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
-import type { DebloatModule, SafetyLevel, Language } from '../types';
+import type { DebloatModule, SafetyLevel, Language } from '../../types';
 
 interface ModuleCardProps {
   module: DebloatModule;

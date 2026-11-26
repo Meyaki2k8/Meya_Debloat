@@ -3,7 +3,7 @@ use std::env;
 use std::fs::{read_dir, remove_dir_all, remove_file};
 use std::path::{Path, PathBuf};
 
-use super::logger::log_entry;
+use crate::core::logger::log_entry;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CleanerCategory {

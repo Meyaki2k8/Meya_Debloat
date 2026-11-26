@@ -15,7 +15,7 @@ import {
   Cpu,
   Sliders,
 } from 'lucide-react';
-import type { NavigationTab, DebloatModule, Language } from '../types';
+import type { NavigationTab, DebloatModule, Language } from '../../types';
 
 interface SidebarProps {
   currentTab: NavigationTab;
