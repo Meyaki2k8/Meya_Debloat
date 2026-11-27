@@ -206,6 +206,13 @@ pub fn get_registry_specs_for_item(item_id: &str) -> &'static [RegTweakSpec] {
         value: Dword(1),
     }];
 
+    const OEM_EDGE_UNINSTALL: &[RegTweakSpec] = &[RegTweakSpec {
+        hive: "HKLM",
+        subkey: r"SOFTWARE\Microsoft\EdgeUpdate",
+        value_name: "DoNotUpdateToEdgeWithChromium",
+        value: Dword(1),
+    }];
+
     const OEM_ACCESSORY_BLOAT: &[RegTweakSpec] = &[RegTweakSpec {
         hive: "HKLM",
         subkey: r"SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata",
@@ -467,13 +474,14 @@ pub fn get_registry_specs_for_item(item_id: &str) -> &'static [RegTweakSpec] {
             value_name: "DisableLocationScripting",
             value: Dword(1),
         },
-        RegTweakSpec {
-            hive: "HKLM",
-            subkey: r"SOFTWARE\Policies\Microsoft\FindMyDevice",
-            value_name: "AllowFindMyDevice",
-            value: Dword(0),
-        },
     ];
+
+    const PRIVACY_FIND_MY_DEVICE: &[RegTweakSpec] = &[RegTweakSpec {
+        hive: "HKLM",
+        subkey: r"SOFTWARE\Policies\Microsoft\FindMyDevice",
+        value_name: "AllowFindMyDevice",
+        value: Dword(0),
+    }];
 
     const SYS_STARTUP_DELAY: &[RegTweakSpec] = &[
         RegTweakSpec {
@@ -717,6 +725,13 @@ pub fn get_registry_specs_for_item(item_id: &str) -> &'static [RegTweakSpec] {
         },
     ];
 
+    const UI_HIDE_START_VIEW_CATEGORY: &[RegTweakSpec] = &[RegTweakSpec {
+        hive: "HKCU",
+        subkey: r"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer",
+        value_name: "NoStartMenuMorePrograms",
+        value: Dword(1),
+    }];
+
     const UI_CLASSIC_CONTEXT_MENU: &[RegTweakSpec] = &[RegTweakSpec {
         hive: "HKCU",
         subkey: r"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32",
@@ -791,6 +806,7 @@ pub fn get_registry_specs_for_item(item_id: &str) -> &'static [RegTweakSpec] {
         "oem_firefox_debloat" => OEM_FIREFOX,
         "oem_brave_debloat" => OEM_BRAVE,
         "oem_onedrive_uninstall" => OEM_ONEDRIVE,
+        "oem_edge_uninstall" => OEM_EDGE_UNINSTALL,
         "oem_block_accessory_bloat" => OEM_ACCESSORY_BLOAT,
         "ai_disable_recall" => AI_RECALL,
         "ai_disable_click_to_do" => AI_CLICK_TO_DO,
@@ -802,6 +818,7 @@ pub fn get_registry_specs_for_item(item_id: &str) -> &'static [RegTweakSpec] {
         "privacy_feedback_prompts" => PRIVACY_FEEDBACK_PROMPTS,
         "privacy_background_apps" => PRIVACY_BACKGROUND_APPS,
         "privacy_location_services" => PRIVACY_LOCATION_SERVICES,
+        "privacy_find_my_device" => PRIVACY_FIND_MY_DEVICE,
         "sys_disable_startup_delay" => SYS_STARTUP_DELAY,
         "sys_disable_sticky_keys" => SYS_STICKY_KEYS,
         "sys_disable_gamedvr" => SYS_GAMEDVR,
@@ -820,6 +837,7 @@ pub fn get_registry_specs_for_item(item_id: &str) -> &'static [RegTweakSpec] {
         "ui_hide_settings_home" => UI_SETTINGS_HOME,
         "ui_taskbar_end_task" => UI_TASKBAR_END_TASK,
         "ui_hide_explorer_home_gallery" => UI_EXPLORER_HOME_GALLERY,
+        "ui_hide_start_view_category" => UI_HIDE_START_VIEW_CATEGORY,
         "ui_classic_context_menu" => UI_CLASSIC_CONTEXT_MENU,
         "ui_win10_taskbar_cleanup" => UI_WIN10_TASKBAR_CLEANUP,
         "ui_win10_hide_3d_objects" => UI_WIN10_HIDE_3D_OBJECTS,
@@ -1229,5 +1247,46 @@ mod tests {
         let owned_ids: Vec<String> = new_ids.iter().map(|s| s.to_string()).collect();
         let snapshot = capture_system_snapshot(&owned_ids, true, "26100");
         assert_eq!(snapshot.registry_entries.len(), 14);
+    }
+
+    #[test]
+    fn edge_uninstall_and_start_category_have_reversible_backup_specs() {
+        let edge_reg = get_registry_specs_for_item("oem_edge_uninstall");
+        assert_eq!(edge_reg.len(), 1);
+        assert_eq!(edge_reg[0].hive, "HKLM");
+        assert_eq!(edge_reg[0].subkey, r"SOFTWARE\Microsoft\EdgeUpdate");
+        assert_eq!(edge_reg[0].value_name, "DoNotUpdateToEdgeWithChromium");
+        assert_eq!(edge_reg[0].value, RegValueSpec::Dword(1));
+        assert!(get_service_specs_for_item("oem_edge_uninstall").is_empty());
+
+        let start_cat_reg = get_registry_specs_for_item("ui_hide_start_view_category");
+        assert_eq!(start_cat_reg.len(), 1);
+        assert_eq!(start_cat_reg[0].hive, "HKCU");
+        assert_eq!(
+            start_cat_reg[0].subkey,
+            r"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
+        );
+        assert_eq!(start_cat_reg[0].value_name, "NoStartMenuMorePrograms");
+        assert_eq!(start_cat_reg[0].value, RegValueSpec::Dword(1));
+    }
+
+    #[test]
+    fn location_services_and_find_my_device_have_separate_backup_specs() {
+        let loc_specs = get_registry_specs_for_item("privacy_location_services");
+        assert_eq!(loc_specs.len(), 3);
+        assert!(loc_specs
+            .iter()
+            .all(|s| s.subkey == r"SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors"));
+        assert!(!loc_specs.iter().any(|s| s.value_name == "AllowFindMyDevice"));
+
+        let fmd_specs = get_registry_specs_for_item("privacy_find_my_device");
+        assert_eq!(fmd_specs.len(), 1);
+        assert_eq!(fmd_specs[0].hive, "HKLM");
+        assert_eq!(
+            fmd_specs[0].subkey,
+            r"SOFTWARE\Policies\Microsoft\FindMyDevice"
+        );
+        assert_eq!(fmd_specs[0].value_name, "AllowFindMyDevice");
+        assert_eq!(fmd_specs[0].value, RegValueSpec::Dword(0));
     }
 }

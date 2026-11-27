@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 use super::backup::{
@@ -14,10 +16,12 @@ use super::logger::log_entry;
 use super::restore_point::create_system_restore_point;
 use crate::modules::{get_all_modules, is_os_target_compatible, DebloatModule};
 use crate::winapi::appx_helper::{remove_appx_packages_batch, DEFAULT_JUNK_PACKAGES};
-use crate::winapi::process_helper::{run_command_with_timeout, ONEDRIVE_TIMEOUT};
+use crate::winapi::process_helper::{run_command_with_timeout, CREATE_NO_WINDOW, ONEDRIVE_TIMEOUT};
 use crate::winapi::registry_helper::{set_registry_dword, set_registry_sz};
 use crate::winapi::service_helper::set_service_start_type;
 use crate::winapi::task_helper::disable_scheduled_task;
+
+const EDGE_UNINSTALL_TIMEOUT: Duration = Duration::from_secs(60);
 
 pub static DRY_RUN_DEFAULT: AtomicBool = AtomicBool::new(cfg!(debug_assertions));
 
@@ -134,6 +138,190 @@ fn apply_task_item(item_id: &str, dry_run: bool) {
     }
 }
 
+fn parse_edge_version(dir_name: &str) -> Option<Vec<u32>> {
+    let parts: Vec<u32> = dir_name
+        .split('.')
+        .map(|part| part.parse::<u32>().ok())
+        .collect::<Option<Vec<u32>>>()?;
+    if parts.len() >= 2 {
+        Some(parts)
+    } else {
+        None
+    }
+}
+
+fn get_edge_program_files_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    for var in ["ProgramFiles(x86)", "ProgramFiles"] {
+        if let Some(val) = std::env::var_os(var) {
+            let path = PathBuf::from(val);
+            let normalized = path.to_string_lossy().to_ascii_lowercase();
+            if !roots.iter().any(|existing: &PathBuf| {
+                existing.to_string_lossy().to_ascii_lowercase() == normalized
+            }) {
+                roots.push(path);
+            }
+        }
+    }
+    roots
+}
+
+/// Tìm `setup.exe` chính thức chỉ trong `<ProgramFiles*>\Microsoft\Edge\Application\<version>\Installer\setup.exe`.
+/// Tuyệt đối không chạm tới thư mục `EdgeWebView` hoặc `EdgeCore`.
+fn find_edge_setup_in_roots(roots: &[PathBuf]) -> Option<PathBuf> {
+    for root in roots {
+        let app_dir = root.join("Microsoft").join("Edge").join("Application");
+        if !app_dir.is_dir() {
+            continue;
+        }
+        let Ok(entries) = std::fs::read_dir(&app_dir) else {
+            continue;
+        };
+
+        let mut candidates: Vec<(Vec<u32>, PathBuf)> = Vec::new();
+        for entry in entries.flatten() {
+            let version_dir = entry.path();
+            if !version_dir.is_dir() {
+                continue;
+            }
+            let Some(name) = version_dir.file_name().and_then(|n| n.to_str()) else {
+                continue;
+            };
+            let Some(version) = parse_edge_version(name) else {
+                continue;
+            };
+            let setup_exe = version_dir.join("Installer").join("setup.exe");
+            if setup_exe.is_file() {
+                let is_browser_only = !setup_exe.components().any(|component| {
+                    let part = component.as_os_str().to_string_lossy();
+                    part.eq_ignore_ascii_case("EdgeWebView")
+                        || part.eq_ignore_ascii_case("EdgeCore")
+                });
+                if is_browser_only {
+                    candidates.push((version, setup_exe));
+                }
+            }
+        }
+
+        candidates.sort_by(|a, b| b.0.cmp(&a.0));
+        if let Some((_, best_setup)) = candidates.into_iter().next() {
+            return Some(best_setup);
+        }
+    }
+    None
+}
+
+/// Gỡ bỏ trình duyệt Microsoft Edge bằng trình gỡ cài đặt chính thức (giữ nguyên WebView2 Runtime).
+fn uninstall_edge_browser_safely(dry_run: bool) {
+    let setup_path = find_edge_setup_in_roots(&get_edge_program_files_roots());
+
+    if dry_run {
+        match setup_path {
+            Some(path) => log_entry(
+                "DRY_RUN",
+                &format!(
+                    "[Dry-Run] Mô phỏng gỡ trình duyệt Microsoft Edge qua '{}' (giữ nguyên WebView2).",
+                    path.display()
+                ),
+            ),
+            None => log_entry(
+                "DRY_RUN",
+                "[Dry-Run] Không tìm thấy trình duyệt Microsoft Edge (đã gỡ hoặc chưa cài). Bỏ qua an toàn, giữ nguyên WebView2.",
+            ),
+        }
+        return;
+    }
+
+    let Some(setup_path) = setup_path else {
+        log_entry(
+            "INFO",
+            "Không tìm thấy bộ gỡ Microsoft Edge (trình duyệt đã được gỡ từ trước hoặc chưa cài đặt). Bỏ qua an toàn, giữ nguyên WebView2.",
+        );
+        return;
+    };
+
+    log_entry(
+        "INFO",
+        &format!(
+            "Đang gỡ cài đặt trình duyệt Microsoft Edge qua '{}' (giữ nguyên WebView2)...",
+            setup_path.display()
+        ),
+    );
+
+    let mut cmd = Command::new(&setup_path);
+    cmd.args([
+        "--uninstall",
+        "--msedge",
+        "--system-level",
+        "--verbose-logging",
+        "--force-uninstall",
+    ]);
+    cmd.stdin(Stdio::null());
+    cmd.stdout(Stdio::null());
+    cmd.stderr(Stdio::null());
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            log_entry(
+                "WARN",
+                &format!("Không thể khởi chạy trình gỡ cài đặt Microsoft Edge: {}", e),
+            );
+            return;
+        }
+    };
+
+    let start = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                if status.success() || status.code() == Some(19) {
+                    log_entry(
+                        "INFO",
+                        "Đã hoàn tất gỡ trình duyệt Microsoft Edge (thành phần nền WebView2 vẫn được giữ nguyên).",
+                    );
+                } else {
+                    log_entry(
+                        "WARN",
+                        &format!(
+                            "Trình gỡ cài đặt Microsoft Edge kết thúc với mã trạng thái {:?}.",
+                            status.code()
+                        ),
+                    );
+                }
+                break;
+            }
+            Ok(None) => {
+                if start.elapsed() >= EDGE_UNINSTALL_TIMEOUT {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    log_entry(
+                        "WARN",
+                        "Quá trình gỡ Microsoft Edge vượt quá thời gian chờ (60s), đã dừng tiến trình an toàn.",
+                    );
+                    break;
+                }
+                thread::sleep(Duration::from_millis(100));
+            }
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                log_entry(
+                    "WARN",
+                    &format!("Lỗi khi theo dõi tiến trình gỡ Microsoft Edge: {}", e),
+                );
+                break;
+            }
+        }
+    }
+}
+
 pub fn run_optimization_pipeline(
     app: AppHandle,
     selected_item_ids: Vec<String>,
@@ -223,14 +411,14 @@ pub fn run_optimization_pipeline(
     emit_progress(
         42,
         if dry_run {
-            "[Dry-Run] Mô phỏng gỡ ứng dụng rác 2 lớp & chặn CloudContent..."
+            "[Dry-Run] Mô phỏng gỡ ứng dụng cài sẵn & chặn ứng dụng tài trợ..."
         } else {
-            "Đang dọn dẹp các ứng dụng UWP rác đã chọn (2 lớp)..."
+            "Đang gỡ bỏ các ứng dụng cài sẵn đã chọn..."
         },
         if dry_run {
-            "[Dry-Run] Simulating two-layer AppX cleanup & blocking CloudContent..."
+            "[Dry-Run] Simulating pre-installed app cleanup & sponsored app blocking..."
         } else {
-            "Removing selected UWP packages (Two-Layer)..."
+            "Removing selected pre-installed apps..."
         },
     );
     for id in &executable_ids {
@@ -251,14 +439,14 @@ pub fn run_optimization_pipeline(
     emit_progress(
         56,
         if dry_run {
-            "[Dry-Run] Mô phỏng tinh gọn Edge, Chrome, Firefox, Brave, chặn phụ kiện hãng & ứng dụng OEM..."
+            "[Dry-Run] Mô phỏng tinh gọn trình duyệt, chặn phần mềm hãng & gỡ ứng dụng tùy chọn..."
         } else {
-            "Đang tinh gọn Edge, Chrome, Firefox, Brave, chặn phụ kiện hãng & ứng dụng OEM..."
+            "Đang tinh gọn trình duyệt, chặn phần mềm hãng & xử lý ứng dụng tùy chọn..."
         },
         if dry_run {
-            "[Dry-Run] Simulating Edge, Chrome, Firefox, Brave debloat & blocking OEM companion bloat..."
+            "[Dry-Run] Simulating browser streamlining, OEM bloat blocking & optional app removal..."
         } else {
-            "Streamlining Edge, Chrome, Firefox, Brave and blocking OEM companion bloat..."
+            "Streamlining browsers, blocking OEM bloat & processing optional apps..."
         },
     );
     for id in &executable_ids {
@@ -294,6 +482,10 @@ pub fn run_optimization_pipeline(
                     dry_run,
                 );
             }
+            "oem_edge_uninstall" => {
+                apply_registry_item(id, dry_run);
+                uninstall_edge_browser_safely(dry_run);
+            }
             _ => {}
         }
     }
@@ -302,14 +494,14 @@ pub fn run_optimization_pipeline(
     emit_progress(
         68,
         if dry_run {
-            "[Dry-Run] Mô phỏng vô hiệu hóa Recall, Click to Do, Paint/Notepad AI & dịch vụ AI..."
+            "[Dry-Run] Mô phỏng tắt tính năng AI nền & tối ưu dịch vụ AI..."
         } else {
-            "Đang tắt tính năng AI nền và chuyển dịch vụ AI sang chế độ thủ công..."
+            "Đang tắt tính năng AI nền và tối ưu dịch vụ AI..."
         },
         if dry_run {
-            "[Dry-Run] Simulating Recall, Click to Do, Paint/Notepad AI cleanup & Manual AI service..."
+            "[Dry-Run] Simulating background AI cleanup & service optimization..."
         } else {
-            "Disabling background AI features & setting AI service to Manual..."
+            "Disabling background AI features & optimizing AI service..."
         },
     );
     for id in &executable_ids {
@@ -349,6 +541,7 @@ pub fn run_optimization_pipeline(
             | "privacy_feedback_prompts"
             | "privacy_background_apps"
             | "privacy_location_services"
+            | "privacy_find_my_device"
             | "telemetry_activity_location" => apply_registry_item(id, dry_run),
             "svc_disable_wersvc"
             | "svc_disable_fax"
@@ -413,6 +606,7 @@ pub fn run_optimization_pipeline(
             | "ui_hide_settings_home"
             | "ui_taskbar_end_task"
             | "ui_hide_explorer_home_gallery"
+            | "ui_hide_start_view_category"
             | "ui_classic_context_menu"
             | "ui_win10_taskbar_cleanup"
             | "ui_win10_hide_3d_objects" => apply_registry_item(id, dry_run),
@@ -488,9 +682,10 @@ pub fn run_optimization_pipeline(
 
 #[cfg(test)]
 mod tests {
-    use super::filter_items_by_os;
-    use crate::modules::get_all_modules;
+    use super::{filter_items_by_os, find_edge_setup_in_roots};
+    use crate::modules::{get_all_modules, SafetyLevel};
     use std::collections::HashSet;
+    use std::fs::{create_dir_all, remove_dir_all, write};
 
     #[test]
     fn skips_os_incompatible_items_safely() {
@@ -583,6 +778,241 @@ mod tests {
         for os in ["win10", "win11"] {
             let plan = filter_items_by_os(&new_ids, os, &modules);
             assert_eq!(plan.executable_ids, new_ids);
+            assert!(plan.skipped_ids.is_empty());
+        }
+    }
+
+    #[test]
+    fn copy_standardization_removes_internal_and_ai_artifacts() {
+        let banned_terms = [
+            "Win11Debloat",
+            "WSAIFabricSvc",
+            "ms-gamingoverlay",
+            "SysMain",
+            "(2 lớp)",
+            "(Two-Layer)",
+            "(tùy chọn)",
+            "(Optional)",
+            "(Manual)",
+            "qua chính sách hệ thống",
+        ];
+        for module in get_all_modules() {
+            for field in [
+                &module.name_vi,
+                &module.name_en,
+                &module.description_vi,
+                &module.description_en,
+            ] {
+                for term in banned_terms {
+                    assert!(
+                        !field.contains(term),
+                        "Module '{}' contains banned term '{}' in '{}'",
+                        module.id,
+                        term,
+                        field
+                    );
+                }
+            }
+            for item in module.items {
+                for field in [
+                    &item.name_vi,
+                    &item.name_en,
+                    &item.description_vi,
+                    &item.description_en,
+                ] {
+                    for term in banned_terms {
+                        assert!(
+                            !field.contains(term),
+                            "Item '{}' contains banned term '{}' in '{}'",
+                            item.id,
+                            term,
+                            field
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn edge_uninstall_and_start_category_metadata_and_os_filtering() {
+        let modules = get_all_modules();
+        let all_items: Vec<_> = modules.iter().flat_map(|m| m.items.iter()).collect();
+
+        let edge_item = all_items
+            .iter()
+            .find(|i| i.id == "oem_edge_uninstall")
+            .expect("Missing oem_edge_uninstall");
+        assert_eq!(edge_item.os_target, "all");
+        assert_eq!(edge_item.safety_level, SafetyLevel::Optional);
+        assert!(!edge_item.default_enabled);
+
+        let start_cat_item = all_items
+            .iter()
+            .find(|i| i.id == "ui_hide_start_view_category")
+            .expect("Missing ui_hide_start_view_category");
+        assert_eq!(start_cat_item.os_target, "win11");
+        assert_eq!(start_cat_item.safety_level, SafetyLevel::Optional);
+        assert!(!start_cat_item.default_enabled);
+
+        let requested = vec![
+            "oem_edge_uninstall".to_string(),
+            "ui_hide_start_view_category".to_string(),
+        ];
+        let win10_plan = filter_items_by_os(&requested, "win10", &modules);
+        assert_eq!(win10_plan.executable_ids, vec!["oem_edge_uninstall"]);
+        assert_eq!(win10_plan.skipped_ids.len(), 1);
+        assert_eq!(win10_plan.skipped_ids[0].0, "ui_hide_start_view_category");
+
+        let win11_plan = filter_items_by_os(&requested, "win11", &modules);
+        assert_eq!(win11_plan.executable_ids, requested);
+        assert!(win11_plan.skipped_ids.is_empty());
+    }
+
+    #[test]
+    fn find_edge_setup_ignores_webview_and_prefers_x86_browser_folder() {
+        let root = std::env::temp_dir().join(format!("meya_edge_test_{}", std::process::id()));
+        let _ = remove_dir_all(&root);
+        let pf86 = root.join("Program Files (x86)");
+        let pf64 = root.join("Program Files");
+
+        // Create EdgeWebView and EdgeCore decoys that must NEVER be selected
+        let webview_setup = pf86
+            .join("Microsoft")
+            .join("EdgeWebView")
+            .join("Application")
+            .join("131.0.2903.99")
+            .join("Installer")
+            .join("setup.exe");
+        let core_setup = pf86
+            .join("Microsoft")
+            .join("EdgeCore")
+            .join("131.0.2903.99")
+            .join("Installer")
+            .join("setup.exe");
+        create_dir_all(webview_setup.parent().unwrap()).unwrap();
+        create_dir_all(core_setup.parent().unwrap()).unwrap();
+        write(&webview_setup, b"webview").unwrap();
+        write(&core_setup, b"core").unwrap();
+
+        // Only decoys exist -> must return None
+        assert_eq!(
+            find_edge_setup_in_roots(&[pf86.clone(), pf64.clone()]),
+            None
+        );
+
+        // Fallback to Program Files when Edge is only installed in 64-bit Program Files
+        let pf64_setup = pf64
+            .join("Microsoft")
+            .join("Edge")
+            .join("Application")
+            .join("130.0.2849.56")
+            .join("Installer")
+            .join("setup.exe");
+        create_dir_all(pf64_setup.parent().unwrap()).unwrap();
+        write(&pf64_setup, b"edge64").unwrap();
+        assert_eq!(
+            find_edge_setup_in_roots(&[pf86.clone(), pf64.clone()]),
+            Some(pf64_setup.clone())
+        );
+
+        // Prefer Program Files (x86) and newest version folder when present
+        let pf86_old = pf86
+            .join("Microsoft")
+            .join("Edge")
+            .join("Application")
+            .join("130.0.2849.46")
+            .join("Installer")
+            .join("setup.exe");
+        let pf86_new = pf86
+            .join("Microsoft")
+            .join("Edge")
+            .join("Application")
+            .join("131.0.2903.51")
+            .join("Installer")
+            .join("setup.exe");
+        create_dir_all(pf86_old.parent().unwrap()).unwrap();
+        create_dir_all(pf86_new.parent().unwrap()).unwrap();
+        write(&pf86_old, b"old").unwrap();
+        write(&pf86_new, b"new").unwrap();
+        assert_eq!(
+            find_edge_setup_in_roots(&[pf86, pf64]),
+            Some(pf86_new)
+        );
+
+        let _ = remove_dir_all(&root);
+    }
+
+    #[test]
+    fn final_polish_metadata_levels_and_split_items_match_contract() {
+        let modules = get_all_modules();
+        let all_items: Vec<_> = modules.iter().flat_map(|m| m.items.iter()).collect();
+        assert_eq!(all_items.len(), 53);
+
+        let find_item = |id: &str| {
+            all_items
+                .iter()
+                .find(|item| item.id == id)
+                .copied()
+                .unwrap_or_else(|| panic!("Missing item '{}'", id))
+        };
+
+        for (id, name_vi, name_en) in [
+            ("oem_edge_debloat", "Tối ưu Microsoft Edge", "Optimize Microsoft Edge"),
+            ("oem_chrome_debloat", "Tối ưu Google Chrome", "Optimize Google Chrome"),
+            ("oem_firefox_debloat", "Tối ưu Mozilla Firefox", "Optimize Mozilla Firefox"),
+            ("oem_brave_debloat", "Tối ưu Brave Browser", "Optimize Brave Browser"),
+        ] {
+            let item = find_item(id);
+            assert_eq!(item.name_vi, name_vi);
+            assert_eq!(item.name_en, name_en);
+            assert_eq!(item.safety_level, SafetyLevel::Optional);
+            assert!(!item.default_enabled);
+        }
+
+        let companion = find_item("oem_block_accessory_bloat");
+        assert_eq!(companion.name_vi, "Chặn tự động cài phần mềm đi kèm");
+        assert_eq!(companion.name_en, "Block Automatic Companion Apps");
+
+        let loc = find_item("privacy_location_services");
+        assert_eq!(loc.os_target, "all");
+        assert_eq!(loc.safety_level, SafetyLevel::Optional);
+        assert!(!loc.default_enabled);
+        assert_eq!(loc.name_vi, "Tắt dịch vụ định vị");
+        assert_eq!(loc.name_en, "Disable Location Services");
+
+        let fmd = find_item("privacy_find_my_device");
+        assert_eq!(fmd.os_target, "all");
+        assert_eq!(fmd.safety_level, SafetyLevel::Optional);
+        assert!(!fmd.default_enabled);
+        assert_eq!(fmd.name_vi, "Tắt tính năng tìm thiết bị");
+        assert_eq!(fmd.name_en, "Disable Find My Device");
+
+        let remote_reg = find_item("svc_disable_remote_registry");
+        assert_eq!(remote_reg.safety_level, SafetyLevel::Optional);
+        assert!(!remote_reg.default_enabled);
+
+        let sticky = find_item("sys_disable_sticky_keys");
+        assert_eq!(sticky.name_vi, "Tắt phím tắt Sticky Keys");
+        assert_eq!(sticky.name_en, "Disable Sticky Keys Shortcut");
+
+        let mouse = find_item("sys_disable_mouse_acceleration");
+        assert_eq!(mouse.safety_level, SafetyLevel::Recommended);
+        assert!(mouse.default_enabled);
+
+        let fast_startup = find_item("sys_disable_fast_startup");
+        assert_eq!(fast_startup.name_vi, "Tắt chế độ khởi động nhanh");
+        assert_eq!(fast_startup.name_en, "Disable Fast Startup");
+        assert_eq!(fast_startup.safety_level, SafetyLevel::Recommended);
+        assert!(fast_startup.default_enabled);
+
+        let split_ids = vec![
+            "privacy_location_services".to_string(),
+            "privacy_find_my_device".to_string(),
+        ];
+        for os in ["win10", "win11"] {
+            let plan = filter_items_by_os(&split_ids, os, &modules);
+            assert_eq!(plan.executable_ids, split_ids);
             assert!(plan.skipped_ids.is_empty());
         }
     }

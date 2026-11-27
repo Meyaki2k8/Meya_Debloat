@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { SlidersHorizontal, Trash2, Rocket, History } from 'lucide-react';
+import { SlidersHorizontal, Package, Trash2, Rocket, History } from 'lucide-react';
 import type { NavigationTab, Language } from '../../types';
 
 interface FloatingDockProps {
@@ -19,9 +19,15 @@ interface DockItemConfig {
 const DOCK_ITEMS: DockItemConfig[] = [
   {
     id: 'debloat',
-    labelVi: 'Dọn dẹp hệ thống',
-    labelEn: 'System Debloat',
+    labelVi: 'Dọn dẹp',
+    labelEn: 'Debloat',
     icon: SlidersHorizontal,
+  },
+  {
+    id: 'apps',
+    labelVi: 'Ứng dụng',
+    labelEn: 'Apps',
+    icon: Package,
   },
   {
     id: 'cleaner',
@@ -70,6 +76,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   const navRef = useRef<HTMLElement>(null);
   const buttonRefs = useRef<Record<NavigationTab, HTMLButtonElement | null>>({
     debloat: null,
+    apps: null,
     cleaner: null,
     startup: null,
     restore: null,

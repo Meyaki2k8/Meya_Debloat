@@ -20,6 +20,7 @@ interface AppxPackagesPanelProps {
   selectedNames: Set<string>;
   onUpdateCache: (packages: AppxPackageInfo[], selectedNames: Set<string>) => void;
   onChangeSelectedNames: (next: Set<string>) => void;
+  embedded?: boolean;
 }
 
 const BROWSER_MOCK_PACKAGES: AppxPackageInfo[] = [
@@ -81,6 +82,7 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({
   selectedNames,
   onUpdateCache,
   onChangeSelectedNames,
+  embedded = false,
 }) => {
   const [loading, setLoading] = useState(cachedPackages === null);
   const [error, setError] = useState<string | null>(null);
@@ -197,50 +199,67 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({
   return (
     <div className="space-y-5">
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-white/7">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-white/4 border border-white/8 flex items-center justify-center shrink-0 text-zinc-400">
-            <Package className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-white tracking-tight">
-                {lang === 'vi' ? 'Gỡ ứng dụng cài sẵn' : 'Pre-installed Apps'}
-              </h2>
-              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-white/5 text-zinc-300 font-mono border border-white/8">
-                {selectedNames.size}/{packages.length}
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400 mt-0.5 line-clamp-1">
+      {embedded ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-white/7">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <p className="text-xs text-zinc-400">
               {lang === 'vi'
-                ? 'Chọn và gỡ bỏ riêng lẻ các ứng dụng đi kèm Windows không cần thiết. Các thành phần cốt lõi luôn được khóa bảo vệ'
-                : 'Select and uninstall individual pre-installed Windows apps. Core system components are always locked and protected'}
+                ? 'Chọn và gỡ bỏ riêng lẻ các ứng dụng cài sẵn không cần thiết trên Windows'
+                : 'Select and remove unwanted pre-installed Windows apps'}
             </p>
+            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-white/5 text-zinc-300 font-mono border border-white/8 shrink-0">
+              {selectedNames.size}/{packages.length}
+            </span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => scanPackages()}
+            disabled={loading || isRemoving}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/9 text-zinc-200 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 text-zinc-400 ${loading ? 'animate-spin text-white' : ''}`}
+            />
+            <span>{lang === 'vi' ? 'Quét lại' : 'Rescan'}</span>
+          </button>
         </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-white/7">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-white/4 border border-white/8 flex items-center justify-center shrink-0 text-zinc-400">
+              <Package className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-white tracking-tight">
+                  {lang === 'vi' ? 'Gỡ ứng dụng cài sẵn' : 'Pre-installed Apps'}
+                </h2>
+                <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-white/5 text-zinc-300 font-mono border border-white/8">
+                  {selectedNames.size}/{packages.length}
+                </span>
+              </div>
+              <p className="text-xs text-zinc-400 mt-0.5 line-clamp-1">
+                {lang === 'vi'
+                  ? 'Chọn và gỡ bỏ riêng lẻ các ứng dụng cài sẵn không cần thiết'
+                  : 'Select and remove unwanted pre-installed Windows apps'}
+              </p>
+            </div>
+          </div>
 
-        <button
-          type="button"
-          onClick={() => scanPackages()}
-          disabled={loading || isRemoving}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/9 text-zinc-200 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
-        >
-          <RefreshCw
-            className={`w-3.5 h-3.5 text-zinc-400 ${loading ? 'animate-spin text-white' : ''}`}
-          />
-          <span>{lang === 'vi' ? 'Quét lại' : 'Rescan'}</span>
-        </button>
-      </div>
-
-      {/* Hard Whitelist Protection Strip */}
-      <div className="px-4 py-2.5 rounded-xl bg-white/3 border border-white/7 flex items-center gap-2.5 text-xs text-zinc-400">
-        <ShieldCheck className="w-4 h-4 text-zinc-400 shrink-0" />
-        <span>
-          {lang === 'vi'
-            ? 'Bảo vệ hệ thống: Microsoft Store, Winget, Edge WebView2, UI.Xaml và các thành phần lõi luôn được khóa an toàn và ẩn khỏi danh sách.'
-            : 'Core Protection: Microsoft Store, Winget, Edge WebView2, UI.Xaml, and core system frameworks are locked and hidden.'}
-        </span>
-      </div>
+          <button
+            type="button"
+            onClick={() => scanPackages()}
+            disabled={loading || isRemoving}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/9 text-zinc-200 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 text-zinc-400 ${loading ? 'animate-spin text-white' : ''}`}
+            />
+            <span>{lang === 'vi' ? 'Quét lại' : 'Rescan'}</span>
+          </button>
+        </div>
+      )}
 
       {/* Toolbar: Search + Quick Selection + Primary Uninstall Action */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">

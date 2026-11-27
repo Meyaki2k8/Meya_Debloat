@@ -8,8 +8,8 @@ import {
   FolderOpen,
   Loader2,
   HardDrive,
+  Check,
 } from 'lucide-react';
-import { ToggleSwitch } from '../components/ui/ToggleSwitch';
 import type { CleanerCategory, CleanResult, Language } from '../types';
 
 interface CleanerViewProps {
@@ -50,9 +50,9 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           name_vi: 'Tệp tạm hệ thống & người dùng',
           name_en: 'System & User Temp Files',
           description_vi:
-            'Các tệp tạm thời tích tụ trong quá trình sử dụng Windows và phần mềm, an toàn dọn dẹp để giải phóng dung lượng ổ đĩa',
+            'Tệp tạm tích tụ từ Windows và các phần mềm hằng ngày, an toàn khi xóa để giải phóng dung lượng',
           description_en:
-            'Temporary files accumulated during everyday Windows and app usage, safe to delete to reclaim disk space',
+            'Temporary files left by Windows and installed apps, safe to delete to reclaim disk space',
           total_size_bytes: 485 * 1024 * 1024,
           file_count: 1420,
           paths: ['AppData\\Local\\Temp', 'Windows\\Temp'],
@@ -62,9 +62,9 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           name_vi: 'Nhật ký lỗi & báo cáo sự cố',
           name_en: 'Error Logs & Crash Reports',
           description_vi:
-            'Các tệp kết xuất sự cố hệ thống và báo cáo lỗi Windows Error Reporting không còn cần thiết',
+            'Các tệp kết xuất bộ nhớ sự cố và báo cáo lỗi hệ thống không còn cần thiết',
           description_en:
-            'System crash dumps and Windows Error Reporting archives no longer needed for troubleshooting',
+            'Accumulated system crash dumps and Windows error report archives no longer needed',
           total_size_bytes: 350 * 1024 * 1024,
           file_count: 35,
           paths: ['CrashDumps', 'Windows\\Minidump', 'WER\\ReportArchive'],
@@ -72,11 +72,11 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
         {
           id: 'windows_update_cache',
           name_vi: 'Bộ nhớ đệm cập nhật Windows',
-          name_en: 'Windows Update & Delivery Cache',
+          name_en: 'Windows Update Cache',
           description_vi:
-            'Các gói tải về tạm của Windows Update và bộ nhớ đệm phân phối cập nhật đã cài đặt xong',
+            'Các gói tải về tạm thời và bộ nhớ đệm phân phối bản cập nhật sau khi đã cài đặt',
           description_en:
-            'Temporary Windows Update download packages and Delivery Optimization cache files safe to clear',
+            'Downloaded Windows Update packages and delivery cache files left over after installation',
           total_size_bytes: 640 * 1024 * 1024,
           file_count: 210,
           paths: ['SoftwareDistribution\\Download', 'DeliveryOptimization\\Cache'],
@@ -86,9 +86,9 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           name_vi: 'Bộ nhớ đệm DirectX & GPU',
           name_en: 'DirectX & GPU Shader Cache',
           description_vi:
-            'Bộ nhớ đệm biên dịch shader của DirectX và trình điều khiển đồ họa. Hệ thống sẽ tự động tái tạo mượt mà khi cần',
+            'Bộ nhớ đệm shader đồ họa đã biên dịch của DirectX và driver GPU, sẽ tự tái tạo khi cần',
           description_en:
-            'Compiled DirectX and GPU driver shader caches. Automatically rebuilt by Windows and graphics drivers when needed',
+            'Compiled DirectX and graphics driver shader caches, rebuilt automatically when needed',
           total_size_bytes: 280 * 1024 * 1024,
           file_count: 164,
           paths: ['Local\\D3DSCache', 'GPU\\ShaderCache'],
@@ -98,9 +98,9 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           name_vi: 'Bộ nhớ đệm ảnh thu nhỏ',
           name_en: 'Thumbnail & Icon Cache',
           description_vi:
-            'Dữ liệu ảnh xem trước và biểu tượng trong File Explorer, Windows sẽ tự động tái tạo khi mở lại thư mục',
+            'Dữ liệu ảnh xem trước và biểu tượng trong File Explorer, tự động tạo lại khi mở thư mục',
           description_en:
-            'File Explorer thumbnail and icon preview databases, automatically rebuilt by Windows when folders are reopened',
+            'File Explorer thumbnail and icon preview caches, rebuilt automatically when browsing folders',
           total_size_bytes: 120 * 1024 * 1024,
           file_count: 8,
           paths: ['Windows\\Explorer'],
@@ -110,9 +110,9 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           name_vi: 'Bộ nhớ đệm trình duyệt & ứng dụng',
           name_en: 'Browser & App Cache',
           description_vi:
-            'Dữ liệu tạm thời từ các trình duyệt web và ứng dụng cài đặt trên máy. Giữ nguyên 100% mật khẩu, lịch sử và phiên đăng nhập',
+            'Dữ liệu đệm của các trình duyệt và ứng dụng trên máy mà vẫn giữ nguyên mật khẩu, lịch sử và đăng nhập',
           description_en:
-            'Temporary cache files from installed web browsers and desktop applications. Keeps all passwords, history, and active sessions 100% intact',
+            'Cached temporary files from browsers and desktop apps while keeping passwords, history, and logins intact',
           total_size_bytes: 1250 * 1024 * 1024,
           file_count: 4890,
           paths: ['Browsers\\Cache', 'Apps\\Code Cache'],
@@ -196,8 +196,8 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           </h1>
           <p className="text-sm text-zinc-400 max-w-2xl">
             {lang === 'vi'
-              ? 'Quét và dọn sạch các tệp dữ liệu tạm thời an toàn. Giữ nguyên toàn bộ mật khẩu, dữ liệu người dùng và lịch sử duyệt web'
-              : 'Safely removes accumulated temporary system files. Preserves all saved passwords, credentials, and browser history'}
+              ? 'Quét và dọn sạch các tệp dữ liệu tạm thời an toàn, giữ nguyên toàn bộ mật khẩu và dữ liệu cá nhân'
+              : 'Safely clean accumulated temporary files while keeping all passwords, history, and personal data intact'}
           </p>
         </div>
 
@@ -300,9 +300,9 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
             <div
               key={cat.id}
               onClick={() => handleToggleCategory(cat.id)}
-              className={`p-5 rounded-xl border motion-interactive cursor-pointer flex flex-col justify-between gap-4 select-none active:scale-98 ${
+              className={`group p-5 rounded-xl border motion-interactive cursor-pointer flex flex-col justify-between gap-4 select-none active:scale-98 ${
                 isSelected
-                  ? 'bg-[#111216]/90 hover:bg-[#16181D]/90 border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                  ? 'border-sky-500/35 bg-sky-500/5 hover:bg-sky-500/8 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
                   : 'bg-white/3 hover:bg-white/5 border-white/7 hover:border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]'
               }`}
             >
@@ -312,15 +312,24 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
                     {lang === 'vi' ? cat.name_vi : cat.name_en}
                   </span>
 
-                  {/* Spring Toggle Switch */}
-                  <div className="shrink-0">
-                    <ToggleSwitch
-                      checked={isSelected}
-                      onToggle={() => handleToggleCategory(cat.id)}
-                      stopPropagation
-                      ariaLabel={lang === 'vi' ? cat.name_vi : cat.name_en}
-                    />
-                  </div>
+                  {/* Checkbox UI */}
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isSelected}
+                    aria-label={lang === 'vi' ? cat.name_vi : cat.name_en}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleCategory(cat.id);
+                    }}
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 cursor-pointer motion-interactive ${
+                      isSelected
+                        ? 'bg-sky-500 border-sky-400 text-white shadow-[0_0_10px_rgba(14,165,233,0.25)]'
+                        : 'border-white/20 bg-white/4 hover:border-white/35 group-hover:border-white/35'
+                    }`}
+                  >
+                    {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5] text-white" />}
+                  </button>
                 </div>
 
                 <p className="text-xs text-zinc-400 leading-relaxed">
@@ -349,8 +358,8 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
         <ShieldCheck className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           {lang === 'vi'
-            ? 'Cơ chế dọn rác của Meya Debloat tuân thủ nghiêm ngặt nguyên tắc an toàn: tuyệt đối không can thiệp vào registry hệ thống hay các tệp nhạy cảm; tự động bỏ qua nếu tệp đang được tiến trình khác nạp.'
-            : 'Meya Debloat follows strict non-destructive cleaner policies: never touches system registry or sensitive files; automatically skips any locked in-use files.'}
+            ? 'Meya Debloat chỉ dọn các thư mục đệm an toàn, không can thiệp vào dữ liệu cá nhân và tự động bỏ qua tệp đang được sử dụng'
+            : 'Meya Debloat only cleans safe cache locations, never touches personal data, and automatically skips files currently in use'}
         </p>
       </div>
     </div>

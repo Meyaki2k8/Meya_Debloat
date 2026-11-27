@@ -14,6 +14,13 @@ use core::restore_point::{
     create_restore_point_manual_sync, fix_restore_point_issues_sync, list_restore_points_sync,
     open_logs_folder_sync, open_system_restore_ui_sync,
 };
+use features::apps::{
+    AppInstallResult, CatalogApp, InstalledWin32App, WingetStatus,
+    check_winget_available as core_check_winget_available, get_app_catalog as core_get_app_catalog,
+    install_catalog_apps as core_install_catalog_apps,
+    list_installed_win32_apps as core_list_installed_win32_apps,
+    uninstall_win32_app as core_uninstall_win32_app,
+};
 use features::cleaner::{
     CleanResult, CleanerCategory, clean_selected_categories, scan_all_cleaner_categories,
 };
@@ -247,6 +254,39 @@ async fn open_logs_folder() -> Result<(), String> {
         .map_err(|e| format!("Lỗi mở thư mục nhật ký: {}", e))?
 }
 
+#[tauri::command]
+async fn check_winget_available() -> Result<WingetStatus, String> {
+    tauri::async_runtime::spawn_blocking(core_check_winget_available)
+        .await
+        .map_err(|e| format!("Lỗi kiểm tra WinGet: {}", e))
+}
+
+#[tauri::command]
+fn get_app_catalog() -> Vec<CatalogApp> {
+    core_get_app_catalog()
+}
+
+#[tauri::command]
+async fn install_catalog_apps(app_ids: Vec<String>) -> Result<Vec<AppInstallResult>, String> {
+    tauri::async_runtime::spawn_blocking(move || core_install_catalog_apps(app_ids))
+        .await
+        .map_err(|e| format!("Lỗi luồng cài đặt ứng dụng qua WinGet: {}", e))?
+}
+
+#[tauri::command]
+async fn list_installed_win32_apps() -> Result<Vec<InstalledWin32App>, String> {
+    tauri::async_runtime::spawn_blocking(core_list_installed_win32_apps)
+        .await
+        .map_err(|e| format!("Lỗi luồng đọc danh sách ứng dụng Win32: {}", e))
+}
+
+#[tauri::command]
+async fn uninstall_win32_app(uninstall_string: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || core_uninstall_win32_app(uninstall_string))
+        .await
+        .map_err(|e| format!("Lỗi luồng khởi chạy trình gỡ cài đặt: {}", e))?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -284,7 +324,12 @@ pub fn run() {
             list_restore_points,
             create_restore_point_manual,
             open_system_restore_ui,
-            open_logs_folder
+            open_logs_folder,
+            check_winget_available,
+            get_app_catalog,
+            install_catalog_apps,
+            list_installed_win32_apps,
+            uninstall_win32_app
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

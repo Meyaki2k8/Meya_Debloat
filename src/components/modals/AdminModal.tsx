@@ -32,8 +32,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             </h3>
             <p className="text-xs text-zinc-400 leading-relaxed">
               {lang === 'vi'
-                ? 'Meya Debloat can thiệp vào các chính sách Group Policy, quản lý dịch vụ hệ thống và gỡ bỏ ứng dụng cài sẵn. Để thực thi thật sự, ứng dụng cần chạy dưới quyền Administrator.'
-                : 'Meya Debloat configures Group Policies, manages background services, and removes pre-installed bloatware. Elevated Administrator privileges are required for live execution.'}
+                ? 'Meya Debloat cần quyền Administrator để áp dụng chính sách hệ thống, tối ưu dịch vụ và gỡ bỏ các ứng dụng cài sẵn'
+                : 'Meya Debloat requires Administrator privileges to apply system policies, manage services, and remove pre-installed apps'}
             </p>
           </div>
         </div>
@@ -47,8 +47,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           </div>
           <p className="text-[11px] text-zinc-400 leading-relaxed">
             {lang === 'vi'
-              ? 'Bạn vẫn có thể tiếp tục xem trước và chạy thử nghiệm ở chế độ Dry-Run mà không cần quyền Admin.'
-              : 'You can still preview and test all features in safe Dry-Run mode without Administrator rights.'}
+              ? 'Bạn vẫn có thể xem trước và chạy thử toàn bộ tính năng ở chế độ Dry-Run mà không cần quyền Admin'
+              : 'You can still preview and test all features safely in Dry-Run mode without Administrator rights'}
           </p>
         </div>
 

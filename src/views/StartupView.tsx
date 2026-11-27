@@ -3,7 +3,6 @@ import { invoke } from '@tauri-apps/api/core';
 import {
   Search,
   RefreshCw,
-  ShieldCheck,
   CheckCircle2,
   Info,
   User,
@@ -148,8 +147,8 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
           </h1>
           <p className="text-sm text-zinc-400 max-w-2xl">
             {lang === 'vi'
-              ? 'Tắt bớt các ứng dụng tự chạy ngầm khi mở máy để tăng tốc độ khởi động Windows. Đảo ngược 100% qua nhánh chuẩn StartupApproved'
-              : 'Disable auto-launch programs to boost boot speed. 100% reversible via standard Windows StartupApproved registry branch'}
+              ? 'Tắt các ứng dụng tự chạy ngầm khi mở máy để rút ngắn thời gian khởi động Windows'
+              : 'Disable unnecessary auto-launch programs to speed up Windows startup'}
           </p>
         </div>
 
@@ -268,16 +267,6 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
           ))}
         </div>
       )}
-
-      {/* Safety Info */}
-      <div className="p-4 rounded-xl bg-white/3 border border-white/7 flex items-start gap-3 text-xs text-zinc-400">
-        <ShieldCheck className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-        <p className="leading-relaxed">
-          {lang === 'vi'
-            ? 'Cơ chế bảo vệ cứng của Meya Debloat tự động ẩn và bảo vệ an toàn tuyệt đối các tiến trình bảo mật hệ thống (Windows Defender) và Anti-Cheat. Cơ chế StartupApproved chỉ tạm dừng khởi chạy mà không làm mất cấu hình ứng dụng gốc.'
-            : 'Meya Debloat automatically protects and excludes core system security (Windows Defender) and Anti-Cheat software. The StartupApproved mechanism simply suspends auto-launch without modifying original program files.'}
-        </p>
-      </div>
     </div>
   );
 };

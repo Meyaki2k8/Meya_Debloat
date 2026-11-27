@@ -258,8 +258,8 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
         </h1>
         <p className="text-sm text-zinc-400 max-w-2xl">
           {lang === 'vi'
-            ? 'Tạo và quản lý các điểm khôi phục hệ thống Windows an toàn trước khi tinh chỉnh'
-            : 'Create and manage Windows system restore points safely before making changes'}
+            ? 'Tạo và quản lý điểm khôi phục hệ thống Windows trước khi thực hiện tinh chỉnh'
+            : 'Create and manage Windows system restore points before applying changes'}
         </p>
       </div>
 

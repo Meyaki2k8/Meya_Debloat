@@ -6,7 +6,7 @@ import { TitleBar } from './components/layout/TitleBar';
 import { FloatingDock } from './components/layout/FloatingDock';
 import { HardwareBanner } from './components/debloat/HardwareBanner';
 import { ModuleCard } from './components/debloat/ModuleCard';
-import { AppxPackagesPanel } from './components/debloat/AppxPackagesPanel';
+import { AppsView } from './views/AppsView';
 import { CleanerView } from './views/CleanerView';
 import { StartupView } from './views/StartupView';
 import { RestoreView } from './views/RestoreView';
@@ -35,10 +35,8 @@ import {
   Sliders,
   SlidersHorizontal,
   Wrench,
-  Boxes,
 } from 'lucide-react';
 
-const APPX_SUBVIEW_ID = '__appx_selector__';
 const SIDEBAR_SCRUB_THRESHOLD_PX = 5;
 
 type TabAnimMode = 'initial' | 'soft-enter' | 'scrub' | 'none';
@@ -100,7 +98,6 @@ const DebloatSidebar: React.FC<DebloatSidebarProps> = ({
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [canAnimatePill, setCanAnimatePill] = useState(false);
 
-  const isAppxView = activeModuleId === APPX_SUBVIEW_ID;
   const activeKey = activeModuleId ?? 'all';
 
   const suppressNextClickRef = useRef(false);
@@ -118,7 +115,7 @@ const DebloatSidebar: React.FC<DebloatSidebarProps> = ({
   });
 
   const orderedKeys = useMemo(
-    () => ['all', ...modules.map((m) => m.id), APPX_SUBVIEW_ID],
+    () => ['all', ...modules.map((m) => m.id)],
     [modules]
   );
 
@@ -497,37 +494,6 @@ const DebloatSidebar: React.FC<DebloatSidebarProps> = ({
           );
         })}
       </div>
-
-      <div className="h-px bg-white/7 my-2.5" />
-
-      {/* Dedicated Pre-installed Apps Sub-Nav Item */}
-      <button
-        ref={(el) => {
-          itemRefs.current[APPX_SUBVIEW_ID] = el;
-        }}
-        type="button"
-        onClick={() => onSelectCategory(APPX_SUBVIEW_ID, false)}
-        className={`group relative z-10 w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[14.5px] motion-interactive active:scale-98 ${
-          isAppxView
-            ? 'text-white font-semibold cursor-grab active:cursor-grabbing'
-            : `text-zinc-400 hover:text-white hover:bg-white/4 font-medium ${
-                isScrubbing ? 'cursor-grabbing' : 'cursor-pointer'
-              }`
-        }`}
-      >
-        <span className="flex items-center gap-3 min-w-0">
-          <Boxes
-            className={`w-4.5 h-4.5 shrink-0 motion-interactive ${
-              isAppxView
-                ? 'text-white'
-                : 'text-zinc-400 group-hover:text-white'
-            }`}
-          />
-          <span className="truncate">
-            {lang === 'vi' ? 'Gỡ ứng dụng cài sẵn' : 'Pre-installed Apps'}
-          </span>
-        </span>
-      </button>
     </aside>
   );
 };
@@ -639,12 +605,6 @@ export function App() {
               compatibleIds.has(id)
             )
           );
-          if (compatibleIds.has('oem_chrome_debloat')) {
-            recIds.add('oem_chrome_debloat');
-          }
-          if (compatibleIds.has('oem_firefox_debloat')) {
-            recIds.add('oem_firefox_debloat');
-          }
           setSelectedIds(recIds);
         }
 
@@ -779,12 +739,6 @@ export function App() {
           compatibleItemIds.has(id)
         )
       );
-      if (compatibleItemIds.has('oem_chrome_debloat')) {
-        rec.add('oem_chrome_debloat');
-      }
-      if (compatibleItemIds.has('oem_firefox_debloat')) {
-        rec.add('oem_firefox_debloat');
-      }
       setSelectedIds(rec);
       setPresetMode('recommended');
     }
@@ -794,9 +748,6 @@ export function App() {
     const minimalIds = [
       'appx_consumer_junk',
       'appx_cloud_content_block',
-      'oem_edge_debloat',
-      'oem_chrome_debloat',
-      'oem_firefox_debloat',
       'ai_disable_recall',
       'ai_service_fabric_manual',
       'task_telemetry_appraiser',
@@ -943,13 +894,11 @@ export function App() {
     }
   };
 
-  const isAppxView = activeModuleId === APPX_SUBVIEW_ID;
   const totalPossibleItems = compatibleItemIds.size;
 
-  const displayedModules =
-    activeModuleId && !isAppxView
-      ? modules.filter((m) => m.id === activeModuleId)
-      : modules;
+  const displayedModules = activeModuleId
+    ? modules.filter((m) => m.id === activeModuleId)
+    : modules;
 
   const hasSearchResults =
     !searchQuery.trim() ||
@@ -1056,101 +1005,99 @@ export function App() {
 
                 {/* Right Workspace */}
                 <div className="flex-1 min-w-0 w-full space-y-6">
-                  {!isAppxView && (
-                    <div className="flex flex-wrap items-center justify-between gap-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {/* Frosted Search Input */}
-                        <div className="relative w-52">
-                          <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder={
-                              lang === 'vi' ? 'Tìm kiếm nhanh...' : 'Quick search...'
-                            }
-                            className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white/4 backdrop-blur-md border border-white/8 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/25 motion-interactive"
-                          />
-                          {searchQuery && (
-                            <button
-                              type="button"
-                              onClick={() => setSearchQuery('')}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 cursor-pointer motion-interactive active:scale-96"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
-
-                        {/* High-Contrast Shortened Quick Preset Buttons */}
-                        <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/* Frosted Search Input */}
+                      <div className="relative w-52">
+                        <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder={
+                            lang === 'vi' ? 'Tìm kiếm nhanh...' : 'Quick search...'
+                          }
+                          className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white/4 backdrop-blur-md border border-white/8 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/25 motion-interactive"
+                        />
+                        {searchQuery && (
                           <button
                             type="button"
-                            onClick={applyRecommendedPreset}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer motion-interactive active:scale-98 ${
-                              presetMode === 'recommended'
-                                ? 'bg-white/12 text-white border border-white/20'
-                                : 'bg-white/5 hover:bg-white/9 text-zinc-300 hover:text-white border border-white/8 hover:border-white/14'
-                            }`}
+                            onClick={() => setSearchQuery('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 cursor-pointer motion-interactive active:scale-96"
                           >
-                            {lang === 'vi' ? 'Khuyên dùng' : 'Recommended'}
+                            <X className="w-3 h-3" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={applyMinimalPreset}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer motion-interactive active:scale-98 ${
-                              presetMode === 'minimal'
-                                ? 'bg-white/12 text-white border border-white/20'
-                                : 'bg-white/5 hover:bg-white/9 text-zinc-300 hover:text-white border border-white/8 hover:border-white/14'
-                            }`}
-                          >
-                            {lang === 'vi' ? 'Tối giản' : 'Minimal'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={applySelectAll}
-                            className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/9 text-zinc-300 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98"
-                          >
-                            {lang === 'vi' ? 'Chọn tất cả' : 'Select All'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={applyDeselectAll}
-                            className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/9 text-zinc-300 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98"
-                          >
-                            {lang === 'vi' ? 'Bỏ chọn hết' : 'Deselect All'}
-                          </button>
-                        </div>
+                        )}
                       </div>
 
-                      {/* Single Prominent Primary CTA */}
-                      <button
-                        type="button"
-                        onClick={handleStartOptimization}
-                        disabled={effectiveSelectedIds.size === 0 || dryRun === null}
-                        className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold motion-interactive ${
-                          effectiveSelectedIds.size === 0 || dryRun === null
-                            ? 'bg-white/5 text-zinc-500 border border-white/7 cursor-not-allowed'
-                            : 'bg-linear-to-b from-[#38BDF8] to-[#0284C7] hover:from-[#52C7FA] hover:to-[#0393DC] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(2,132,199,0.22)] cursor-pointer active:scale-98'
-                        }`}
-                      >
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>
-                          {dryRun === null
-                            ? lang === 'vi'
-                              ? 'Đang khởi động...'
-                              : 'Initializing...'
-                            : dryRun
-                              ? lang === 'vi'
-                                ? `Chạy thử nghiệm (${effectiveSelectedIds.size} mục)`
-                                : `Simulate Dry-Run (${effectiveSelectedIds.size} Items)`
-                              : lang === 'vi'
-                                ? `Bắt đầu dọn dẹp hệ thống (${effectiveSelectedIds.size} mục)`
-                                : `Execute System Debloat (${effectiveSelectedIds.size} Items)`}
-                        </span>
-                      </button>
+                      {/* High-Contrast Shortened Quick Preset Buttons */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={applyRecommendedPreset}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer motion-interactive active:scale-98 ${
+                            presetMode === 'recommended'
+                              ? 'bg-white/12 text-white border border-white/20'
+                              : 'bg-white/5 hover:bg-white/9 text-zinc-300 hover:text-white border border-white/8 hover:border-white/14'
+                          }`}
+                        >
+                          {lang === 'vi' ? 'Khuyên dùng' : 'Recommended'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={applyMinimalPreset}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer motion-interactive active:scale-98 ${
+                            presetMode === 'minimal'
+                              ? 'bg-white/12 text-white border border-white/20'
+                              : 'bg-white/5 hover:bg-white/9 text-zinc-300 hover:text-white border border-white/8 hover:border-white/14'
+                          }`}
+                        >
+                          {lang === 'vi' ? 'Tối giản' : 'Minimal'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={applySelectAll}
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/9 text-zinc-300 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98"
+                        >
+                          {lang === 'vi' ? 'Chọn tất cả' : 'Select All'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={applyDeselectAll}
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/9 text-zinc-300 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98"
+                        >
+                          {lang === 'vi' ? 'Bỏ chọn hết' : 'Deselect All'}
+                        </button>
+                      </div>
                     </div>
-                  )}
+
+                    {/* Single Prominent Primary CTA */}
+                    <button
+                      type="button"
+                      onClick={handleStartOptimization}
+                      disabled={effectiveSelectedIds.size === 0 || dryRun === null}
+                      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold motion-interactive ${
+                        effectiveSelectedIds.size === 0 || dryRun === null
+                          ? 'bg-white/5 text-zinc-500 border border-white/7 cursor-not-allowed'
+                          : 'bg-linear-to-b from-[#38BDF8] to-[#0284C7] hover:from-[#52C7FA] hover:to-[#0393DC] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(2,132,199,0.22)] cursor-pointer active:scale-98'
+                      }`}
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>
+                        {dryRun === null
+                          ? lang === 'vi'
+                            ? 'Đang khởi động...'
+                            : 'Initializing...'
+                          : dryRun
+                            ? lang === 'vi'
+                              ? `Chạy thử nghiệm (${effectiveSelectedIds.size} mục)`
+                              : `Simulate Dry-Run (${effectiveSelectedIds.size} Items)`
+                            : lang === 'vi'
+                              ? `Bắt đầu dọn dẹp hệ thống (${effectiveSelectedIds.size} mục)`
+                              : `Execute System Debloat (${effectiveSelectedIds.size} Items)`}
+                      </span>
+                    </button>
+                  </div>
 
                   {/* Keyed Content Area with Desktop Soft Motion */}
                   <div
@@ -1161,16 +1108,7 @@ export function App() {
                         : 'space-y-7'
                     }
                   >
-                    {isAppxView ? (
-                      <AppxPackagesPanel
-                        dryRun={dryRun ?? true}
-                        lang={lang}
-                        cachedPackages={cachedAppxPackages}
-                        selectedNames={selectedAppxNames}
-                        onUpdateCache={handleUpdateAppxCache}
-                        onChangeSelectedNames={setSelectedAppxNames}
-                      />
-                    ) : hasSearchResults ? (
+                    {hasSearchResults ? (
                       displayedModules.map((module) => (
                         <ModuleCard
                           key={module.id}
@@ -1196,7 +1134,29 @@ export function App() {
             </div>
           </div>
 
-          {/* Tab 1: Cleaner (Lazy-Mount + Keep-Mounted) */}
+          {/* Tab 1: Apps (Lazy-Mount + Keep-Mounted) */}
+          {mountedTabs.has('apps') && (
+            <div
+              className={
+                currentTab === 'apps'
+                  ? activeTabAnimClass
+                    ? `block ${activeTabAnimClass}`
+                    : 'block'
+                  : 'hidden'
+              }
+            >
+              <AppsView
+                dryRun={dryRun ?? true}
+                lang={lang}
+                cachedAppxPackages={cachedAppxPackages}
+                selectedAppxNames={selectedAppxNames}
+                onUpdateAppxCache={handleUpdateAppxCache}
+                onChangeSelectedAppxNames={setSelectedAppxNames}
+              />
+            </div>
+          )}
+
+          {/* Tab 2: Cleaner (Lazy-Mount + Keep-Mounted) */}
           {mountedTabs.has('cleaner') && (
             <div
               className={

@@ -225,24 +225,24 @@ pub fn compute_recommended_preset(
 
     let explanation_vi = if disable_sysmain_recommended {
         format!(
-            "Máy tính trang bị ổ {} và dung lượng RAM {}GB. Khuyến nghị tắt SysMain và các tác vụ chẩn đoán định kỳ để giảm tiến trình ngầm, giải phóng RAM và giảm hao mòn ổ đĩa một cách tự nhiên.",
+            "Hệ thống dùng ổ {} với {}GB RAM. Khuyến nghị tắt dịch vụ nạp sẵn ứng dụng và các tác vụ nền để tối ưu bộ nhớ",
             drive_type, ram_gb
         )
     } else {
         format!(
-            "Máy tính trang bị ổ {} và dung lượng RAM dồi dào ({}GB). Giữ nguyên dịch vụ SysMain, chỉ tắt các tác vụ thu thập chẩn đoán và ứng dụng rác để giải phóng tài nguyên CPU nền.",
+            "Hệ thống dùng ổ {} với {}GB RAM. Giữ nguyên dịch vụ nạp sẵn ứng dụng và tập trung dọn tác vụ nền, ứng dụng rác",
             drive_type, ram_gb
         )
     };
 
     let explanation_en = if disable_sysmain_recommended {
         format!(
-            "System detected with {} drive and {}GB RAM. Recommended to optimize SysMain and background diagnostic tasks to reduce background processes and free system resources.",
+            "System uses an {} drive with {}GB RAM. Recommended to disable app preloading and background tasks to free memory",
             drive_type, ram_gb
         )
     } else {
         format!(
-            "System detected with {} drive and ample memory ({}GB). Preserving SysMain while cleaning up background diagnostic services and pre-installed bloatware to free CPU resources.",
+            "System uses an {} drive with {}GB RAM. Keeps app preloading enabled while cleaning background tasks and bloatware",
             drive_type, ram_gb
         )
     };
@@ -281,22 +281,44 @@ mod tests {
         assert!(win10.recommended_item_ids.contains(&"privacy_background_apps".to_string()));
         assert!(win10.recommended_item_ids.contains(&"sys_disable_wifi_sense".to_string()));
         assert!(win10.recommended_item_ids.contains(&"ui_explorer_open_this_pc".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"sys_disable_mouse_acceleration".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"sys_disable_fast_startup".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"oem_edge_debloat".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"oem_chrome_debloat".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"oem_firefox_debloat".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"oem_brave_debloat".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"privacy_location_services".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"privacy_find_my_device".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"svc_disable_remote_registry".to_string()));
         assert!(!win10.recommended_item_ids.contains(&"sys_disable_setting_sync".to_string()));
         assert!(!win10.recommended_item_ids.contains(&"ai_disable_recall".to_string()));
         assert!(!win10.recommended_item_ids.contains(&"ui_taskbar_end_task".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"oem_edge_uninstall".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"ui_hide_start_view_category".to_string()));
 
         let win11 = compute_recommended_preset("win11", "Pro", 16, "SSD", "Desktop");
         assert!(win11.recommended_item_ids.contains(&"ai_disable_recall".to_string()));
         assert!(win11.recommended_item_ids.contains(&"ui_taskbar_end_task".to_string()));
         assert!(win11.recommended_item_ids.contains(&"sys_disable_startup_delay".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"sys_disable_mouse_acceleration".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"sys_disable_fast_startup".to_string()));
         assert!(win11.recommended_item_ids.contains(&"privacy_advertising_id".to_string()));
         assert!(win11.recommended_item_ids.contains(&"privacy_input_speech".to_string()));
         assert!(win11.recommended_item_ids.contains(&"privacy_feedback_prompts".to_string()));
         assert!(win11.recommended_item_ids.contains(&"privacy_background_apps".to_string()));
         assert!(win11.recommended_item_ids.contains(&"sys_disable_wifi_sense".to_string()));
         assert!(win11.recommended_item_ids.contains(&"ui_explorer_open_this_pc".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"oem_edge_debloat".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"oem_chrome_debloat".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"oem_firefox_debloat".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"oem_brave_debloat".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"privacy_location_services".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"privacy_find_my_device".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"svc_disable_remote_registry".to_string()));
         assert!(!win11.recommended_item_ids.contains(&"sys_disable_setting_sync".to_string()));
         assert!(!win11.recommended_item_ids.contains(&"ui_win10_taskbar_cleanup".to_string()));
         assert!(!win11.recommended_item_ids.contains(&"ui_win10_hide_3d_objects".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"oem_edge_uninstall".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"ui_hide_start_view_category".to_string()));
     }
 }

@@ -138,6 +138,51 @@ export interface RestorePointEntry {
   restore_point_type: string;
 }
 
-export type NavigationTab = 'debloat' | 'cleaner' | 'startup' | 'restore';
+export interface WingetStatus {
+  available: boolean;
+  version?: string | null;
+  message_vi: string;
+  message_en: string;
+}
+
+export interface CatalogApp {
+  id: string;
+  category_id: string;
+  category_vi: string;
+  category_en: string;
+  name_vi: string;
+  name_en: string;
+  description_vi: string;
+  description_en: string;
+  publisher: string;
+  winget_ids: string[];
+  is_bundle: boolean;
+}
+
+export type InstallItemStatus = 'installed' | 'already_installed' | 'failed';
+
+export interface AppInstallResult {
+  app_id: string;
+  name_vi: string;
+  name_en: string;
+  status: InstallItemStatus;
+  message_vi: string;
+  message_en: string;
+}
+
+export interface InstalledWin32App {
+  id: string;
+  name: string;
+  publisher?: string | null;
+  version?: string | null;
+  install_date?: string | null;
+  estimated_size_kb?: number | null;
+  uninstall_string: string;
+  quiet_uninstall_string?: string | null;
+  source: string;
+  is_system_runtime: boolean;
+}
+
+export type NavigationTab = 'debloat' | 'apps' | 'cleaner' | 'startup' | 'restore';
 
 export type Language = 'vi' | 'en';
