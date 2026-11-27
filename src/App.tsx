@@ -1269,7 +1269,6 @@ export function App() {
       {/* Modals */}
       <AdminModal
         isOpen={isAdminModalOpen}
-        onClose={() => setIsAdminModalOpen(false)}
         onElevate={handleElevate}
         lang={lang}
       />
