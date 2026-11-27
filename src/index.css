@@ -7,8 +7,8 @@
 
   html,
   body {
-    background-color: #07090D;
-    color: #e2e8f0;
+    background-color: #09090B;
+    color: #f4f4f5;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
     user-select: none;
     -webkit-user-select: none;
@@ -18,8 +18,8 @@
   }
 
   select option {
-    background-color: #0C1018;
-    color: #e2e8f0;
+    background-color: #111216;
+    color: #f4f4f5;
   }
 }
 
@@ -42,45 +42,63 @@
   background: rgba(255, 255, 255, 0.22);
 }
 
-/* View transition: GPU blur + slide + fade (60 FPS WebView2) */
-@keyframes view-enter {
+/* ============================================================================
+ * GPU-Composited Desktop Motion System (transform + opacity only, zero blur)
+ * ========================================================================== */
+
+@keyframes view-soft-enter {
   from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.992);
-    filter: blur(6px);
+    opacity: 0.8;
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-.animate-view-enter {
-  animation: view-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: transform, opacity, filter;
-}
-
-/* Modal transition: GPU blur + scale + fade */
-@keyframes modal-enter {
+@keyframes view-scrub-settle {
   from {
-    opacity: 0;
-    transform: scale(0.96);
-    filter: blur(4px);
+    opacity: 0.88;
   }
   to {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
   }
 }
 
-.animate-modal-enter {
-  animation: modal-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: transform, opacity, filter;
+@keyframes panel-slide-up {
+  from {
+    opacity: 0.82;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
-/* Backdrop fade */
+@keyframes modal-spring {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lang-switch {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -90,26 +108,139 @@
   }
 }
 
-.animate-fade-in {
-  animation: fade-in 180ms ease-out forwards;
+.animate-view-soft-enter {
+  animation: view-soft-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
 }
 
-/* Subtle top ambient radial glow */
+.animate-view-scrub-settle {
+  animation: view-scrub-settle 120ms ease-out forwards;
+  will-change: opacity;
+}
+
+.animate-panel-slide-up {
+  animation: panel-slide-up 170ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-modal-spring {
+  animation: modal-spring 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-lang-switch {
+  animation: lang-switch 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.animate-fade-in {
+  animation: fade-in 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+/* Shared interactive micro-interaction curve (220ms fluid deceleration) */
+.motion-interactive {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* FloatingDock Liquid Glass sliding pill (340ms iOS spring snap vs 1:1 scrub) */
+.dock-sliding-pill {
+  will-change: transform, width, scale;
+  transition:
+    transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 340ms cubic-bezier(0.32, 0.72, 0, 1),
+    scale 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dock-sliding-pill-scrub {
+  will-change: transform, width, scale;
+  transition:
+    width 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    scale 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* DebloatSidebar Liquid Glass sliding pill (300ms iOS spring snap vs 1:1 scrub) */
+.sidebar-sliding-pill {
+  will-change: transform, width, height, scale;
+  transition:
+    transform 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    scale 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-sliding-pill-scrub {
+  will-change: transform, width, height, scale;
+  transition:
+    width 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    scale 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.segmented-sliding-pill {
+  will-change: transform;
+  transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Spring Toggle Switch (260ms elastic knob + 220ms smooth track color) */
+.toggle-track {
+  transition:
+    scale 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toggle-knob {
+  will-change: transform;
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toggle-knob-on {
+  transform: translate3d(18px, 0, 0);
+}
+
+.toggle-knob-off {
+  transform: translate3d(2px, 0, 0);
+}
+
+.progress-bar-fill {
+  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Restrained Obsidian top radial sheen */
 .bg-ambient-radial {
   background: radial-gradient(
-    circle at 50% -8%,
-    rgba(56, 189, 248, 0.06) 0%,
-    rgba(37, 99, 235, 0.025) 42%,
-    transparent 74%
+    circle at 50% -10%,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(56, 189, 248, 0.015) 36%,
+    transparent 70%
   );
 }
 
-/* Soft Cyan/Blue ambient glow behind Floating Glass Dock (8%-10%) */
+/* Subtle neutral/cyan ambient lift behind Floating Glass Dock */
 .dock-ambient-glow {
   background: radial-gradient(
     ellipse at center,
-    rgba(56, 189, 248, 0.1) 0%,
-    rgba(37, 99, 235, 0.08) 45%,
+    rgba(56, 189, 248, 0.06) 0%,
+    rgba(2, 132, 199, 0.04) 48%,
     transparent 75%
   );
 }

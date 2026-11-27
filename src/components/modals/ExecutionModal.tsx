@@ -35,8 +35,8 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in">
-      <div className="bg-[#0C1018]/90 backdrop-blur-2xl border border-white/10 rounded-2xl w-full max-w-lg p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_25px_60px_rgba(0,0,0,0.75)] relative overflow-hidden animate-modal-enter">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+      <div className="bg-[#111216]/95 backdrop-blur-2xl border border-white/10 rounded-2xl w-full max-w-lg p-6 sm:p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_60px_rgba(0,0,0,0.8)] relative overflow-hidden animate-modal-spring">
         <div className="relative z-10 flex flex-col items-center text-center space-y-5">
           {/* Icon state */}
           <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
@@ -45,7 +45,7 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
             ) : progress?.error ? (
               <AlertCircle className="w-7 h-7 text-rose-400" />
             ) : (
-              <Loader2 className="w-7 h-7 text-sky-400 animate-spin" />
+              <Loader2 className="w-7 h-7 text-zinc-300 animate-spin" />
             )}
           </div>
 
@@ -61,8 +61,8 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
                   : 'Optimization in Progress'}
             </h3>
             {dryRun && (
-              <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-xs border border-emerald-500/20 font-medium">
-                <ShieldCheck className="w-3.5 h-3.5" />
+              <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/5 text-zinc-300 text-xs border border-white/10 font-medium">
+                <ShieldCheck className="w-3.5 h-3.5 text-zinc-400" />
                 <span>
                   {lang === 'vi'
                     ? 'Chế độ mô phỏng an toàn (Dry-Run)'
@@ -75,21 +75,21 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
           {/* Smooth Progress Bar */}
           <div className="w-full space-y-2">
             <div className="flex justify-between text-xs font-semibold">
-              <span className="text-slate-400">
+              <span className="text-zinc-400">
                 {lang === 'vi' ? 'Tiến độ' : 'Progress'}
               </span>
-              <span className="text-sky-300 font-mono">{currentPercentage}%</span>
+              <span className="text-zinc-200 font-mono">{currentPercentage}%</span>
             </div>
             <div className="w-full h-2 bg-white/6 rounded-full overflow-hidden p-0.5 border border-white/8">
               <div
-                className="h-full bg-linear-to-r from-sky-400 to-cyan-400 rounded-full transition-all duration-300 ease-out"
+                className="h-full bg-linear-to-r from-[#0284C7] to-[#38BDF8] rounded-full progress-bar-fill"
                 style={{ width: `${currentPercentage}%` }}
               />
             </div>
           </div>
 
           {/* Current Status Message */}
-          <p className="text-sm text-slate-300 min-h-12 flex items-center justify-center px-4 leading-relaxed">
+          <p className="text-sm text-zinc-300 min-h-12 flex items-center justify-center px-4 leading-relaxed">
             {getStepText()}
           </p>
 
@@ -110,8 +110,8 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
                   <Info className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'vi'
-                      ? 'Điểm khôi phục Windows chưa được tạo. Bạn có thể kiểm tra và bật System Protection trong mục Khôi phục.'
-                      : 'Windows Restore Point was skipped. You can check and enable System Protection in the Restore tab.'}
+                      ? 'Điểm khôi phục Windows chưa được tạo. Bạn có thể kiểm tra tại mục Khôi phục.'
+                      : 'Windows Restore Point was skipped. You can review or create one in the Restore tab.'}
                   </span>
                 </div>
               )}
@@ -123,7 +123,7 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_20px_rgba(14,165,233,0.28)] transition-all duration-150 active:scale-98"
+              className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-linear-to-b from-[#38BDF8] to-[#0284C7] hover:from-[#52C7FA] hover:to-[#0393DC] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(2,132,199,0.22)] cursor-pointer motion-interactive active:scale-98"
             >
               {lang === 'vi' ? 'Đóng lại' : 'Close'}
             </button>

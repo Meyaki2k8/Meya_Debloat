@@ -9,6 +9,7 @@ import {
   Loader2,
   HardDrive,
 } from 'lucide-react';
+import { ToggleSwitch } from '../components/ui/ToggleSwitch';
 import type { CleanerCategory, CleanResult, Language } from '../types';
 
 interface CleanerViewProps {
@@ -49,48 +50,72 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           name_vi: 'Tệp tạm hệ thống & người dùng',
           name_en: 'System & User Temp Files',
           description_vi:
-            'Các tệp tạm thời tích tụ trong quá trình sử dụng hệ thống và phần mềm, an toàn dọn dẹp để giải phóng dung lượng ổ đĩa.',
+            'Các tệp tạm thời tích tụ trong quá trình sử dụng Windows và phần mềm, an toàn dọn dẹp để giải phóng dung lượng ổ đĩa',
           description_en:
-            'Temporary files accumulated during everyday system and app usage, safe to delete to reclaim disk space.',
+            'Temporary files accumulated during everyday Windows and app usage, safe to delete to reclaim disk space',
           total_size_bytes: 485 * 1024 * 1024,
           file_count: 1420,
           paths: ['AppData\\Local\\Temp', 'Windows\\Temp'],
         },
         {
+          id: 'crash_dumps',
+          name_vi: 'Nhật ký lỗi & báo cáo sự cố',
+          name_en: 'Error Logs & Crash Reports',
+          description_vi:
+            'Các tệp kết xuất sự cố hệ thống và báo cáo lỗi Windows Error Reporting không còn cần thiết',
+          description_en:
+            'System crash dumps and Windows Error Reporting archives no longer needed for troubleshooting',
+          total_size_bytes: 350 * 1024 * 1024,
+          file_count: 35,
+          paths: ['CrashDumps', 'Windows\\Minidump', 'WER\\ReportArchive'],
+        },
+        {
+          id: 'windows_update_cache',
+          name_vi: 'Bộ nhớ đệm cập nhật Windows',
+          name_en: 'Windows Update & Delivery Cache',
+          description_vi:
+            'Các gói tải về tạm của Windows Update và bộ nhớ đệm phân phối cập nhật đã cài đặt xong',
+          description_en:
+            'Temporary Windows Update download packages and Delivery Optimization cache files safe to clear',
+          total_size_bytes: 640 * 1024 * 1024,
+          file_count: 210,
+          paths: ['SoftwareDistribution\\Download', 'DeliveryOptimization\\Cache'],
+        },
+        {
+          id: 'gpu_shader_cache',
+          name_vi: 'Bộ nhớ đệm DirectX & GPU',
+          name_en: 'DirectX & GPU Shader Cache',
+          description_vi:
+            'Bộ nhớ đệm biên dịch shader của DirectX và trình điều khiển đồ họa. Hệ thống sẽ tự động tái tạo mượt mà khi cần',
+          description_en:
+            'Compiled DirectX and GPU driver shader caches. Automatically rebuilt by Windows and graphics drivers when needed',
+          total_size_bytes: 280 * 1024 * 1024,
+          file_count: 164,
+          paths: ['Local\\D3DSCache', 'GPU\\ShaderCache'],
+        },
+        {
           id: 'thumbnail_cache',
           name_vi: 'Bộ nhớ đệm ảnh thu nhỏ',
-          name_en: 'Thumbnail Cache',
+          name_en: 'Thumbnail & Icon Cache',
           description_vi:
-            'Dữ liệu ảnh xem trước của tệp tin trong File Explorer, Windows sẽ tự động tái tạo mượt mà khi mở lại thư mục.',
+            'Dữ liệu ảnh xem trước và biểu tượng trong File Explorer, Windows sẽ tự động tái tạo khi mở lại thư mục',
           description_en:
-            'File Explorer thumbnail preview database, automatically rebuilt by Windows when folders are reopened.',
+            'File Explorer thumbnail and icon preview databases, automatically rebuilt by Windows when folders are reopened',
           total_size_bytes: 120 * 1024 * 1024,
           file_count: 8,
           paths: ['Windows\\Explorer'],
-        },
-        {
-          id: 'crash_dumps',
-          name_vi: 'Nhật ký lỗi & Báo cáo sự cố',
-          name_en: 'Error Logs & Crash Reports',
-          description_vi:
-            'Các tệp ghi nhận sự cố phần mềm cũ và nhật ký tự động không còn giá trị sử dụng.',
-          description_en:
-            'Old application crash records and system error logs no longer needed for troubleshooting.',
-          total_size_bytes: 350 * 1024 * 1024,
-          file_count: 35,
-          paths: ['CrashDumps', 'WER\\ReportArchive'],
         },
         {
           id: 'browser_app_cache',
           name_vi: 'Bộ nhớ đệm trình duyệt & ứng dụng',
           name_en: 'Browser & App Cache',
           description_vi:
-            'Dữ liệu lướt web tạm thời của Chrome, Edge, Brave, Discord và Steam. Giữ nguyên 100% mật khẩu, lịch sử và tài khoản đã đăng nhập.',
+            'Dữ liệu tạm thời từ các trình duyệt web và ứng dụng cài đặt trên máy. Giữ nguyên 100% mật khẩu, lịch sử và phiên đăng nhập',
           description_en:
-            'Temporary web cache files for Chrome, Edge, Brave, Discord, and Steam. Keeps all saved passwords, logins, and history completely intact.',
+            'Temporary cache files from installed web browsers and desktop applications. Keeps all passwords, history, and active sessions 100% intact',
           total_size_bytes: 1250 * 1024 * 1024,
           file_count: 4890,
-          paths: ['Chrome\\Cache', 'Edge\\Cache', 'Brave\\Cache', 'Discord\\Cache'],
+          paths: ['Browsers\\Cache', 'Apps\\Code Cache'],
         },
       ];
       setCategories(mock);
@@ -166,13 +191,13 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-white">
             {lang === 'vi'
-              ? 'Dọn rác & Giải phóng bộ nhớ đệm'
+              ? 'Dọn rác & giải phóng bộ nhớ đệm'
               : 'System Cache & Storage Cleaner'}
           </h1>
-          <p className="text-sm text-slate-400 max-w-2xl">
+          <p className="text-sm text-zinc-400 max-w-2xl">
             {lang === 'vi'
-              ? 'Quét và dọn sạch các tệp dữ liệu tạm thời an toàn. Giữ nguyên toàn bộ mật khẩu, dữ liệu người dùng và lịch sử duyệt web.'
-              : 'Safely removes accumulated temporary system files. Preserves all saved passwords, credentials, and browser history.'}
+              ? 'Quét và dọn sạch các tệp dữ liệu tạm thời an toàn. Giữ nguyên toàn bộ mật khẩu, dữ liệu người dùng và lịch sử duyệt web'
+              : 'Safely removes accumulated temporary system files. Preserves all saved passwords, credentials, and browser history'}
           </p>
         </div>
 
@@ -180,22 +205,24 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           type="button"
           onClick={handleScan}
           disabled={isScanning || isCleaning}
-          className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-slate-200 hover:text-white border border-white/8 transition-all duration-150 active:scale-98 shrink-0 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/9 text-zinc-200 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin text-sky-400' : ''}`} />
+          <RefreshCw
+            className={`w-3.5 h-3.5 text-zinc-400 ${isScanning ? 'animate-spin text-white' : ''}`}
+          />
           <span>{lang === 'vi' ? 'Quét lại' : 'Rescan'}</span>
         </button>
       </div>
 
       {/* Frosted Summary Storage Bar */}
-      <div className="p-5 rounded-2xl bg-white/4 backdrop-blur-xl border border-white/8 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-5 rounded-2xl bg-[#111216]/90 backdrop-blur-xl border border-white/7 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="p-3 rounded-xl bg-white/5 border border-white/8 text-sky-400 shrink-0">
+          <div className="p-3 rounded-xl bg-white/4 border border-white/8 text-zinc-400 shrink-0">
             <HardDrive className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs text-slate-400">
-              {lang === 'vi' ? 'Tổng dung lượng tệp tạm có thể dọn' : 'Total reclaimable space'}
+            <div className="text-xs text-zinc-400">
+              {lang === 'vi' ? 'Tổng dung lượng tệp tạm có thể dọn' : 'Total Reclaimable Space'}
             </div>
             <div className="text-2xl font-semibold text-white font-mono mt-0.5 tracking-tight">
               {formatSize(totalScannedBytes)}
@@ -205,10 +232,10 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
 
         <div className="flex items-center gap-4 self-end sm:self-center">
           <div className="text-right hidden sm:block">
-            <div className="text-xs text-slate-400">
-              {lang === 'vi' ? 'Đã chọn dọn dẹp' : 'Selected to clean'}
+            <div className="text-xs text-zinc-400">
+              {lang === 'vi' ? 'Đã chọn dọn dẹp' : 'Selected to Clean'}
             </div>
-            <div className="text-sm font-semibold text-sky-300 font-mono">
+            <div className="text-sm font-semibold text-zinc-100 font-mono">
               {formatSize(totalSelectedBytes)}
             </div>
           </div>
@@ -217,10 +244,10 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
             type="button"
             onClick={handleClean}
             disabled={isCleaning || isScanning || selectedCategoryIds.size === 0}
-            className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-98 ${
+            className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-5 py-2.5 rounded-xl text-xs font-semibold motion-interactive ${
               selectedCategoryIds.size === 0 || isCleaning || isScanning
-                ? 'bg-white/5 text-slate-500 border border-white/6 cursor-not-allowed'
-                : 'bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_20px_rgba(14,165,233,0.28)]'
+                ? 'bg-white/5 text-zinc-500 border border-white/7 cursor-not-allowed'
+                : 'bg-linear-to-b from-[#38BDF8] to-[#0284C7] hover:from-[#52C7FA] hover:to-[#0393DC] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(2,132,199,0.22)] cursor-pointer active:scale-98'
             }`}
           >
             {isCleaning ? (
@@ -248,14 +275,14 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
 
       {/* Result feedback message */}
       {lastCleanResult && (
-        <div className="p-4 rounded-xl bg-sky-500/8 backdrop-blur-md border border-sky-400/20 text-xs text-sky-200 flex items-start gap-3">
-          <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-xl bg-white/4 backdrop-blur-md border border-white/10 text-xs text-zinc-200 flex items-start gap-3 animate-panel-slide-up">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-semibold text-white">
               {lang === 'vi' ? lastCleanResult.message_vi : lastCleanResult.message_en}
             </p>
             {lastCleanResult.failed_count > 0 && (
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-zinc-400">
                 {lang === 'vi'
                   ? `Đã bỏ qua ${lastCleanResult.failed_count} tệp do đang được ứng dụng hoặc Windows sử dụng an toàn.`
                   : `Skipped ${lastCleanResult.failed_count} files currently locked by running processes.`}
@@ -273,55 +300,42 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
             <div
               key={cat.id}
               onClick={() => handleToggleCategory(cat.id)}
-              className={`p-5 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col justify-between gap-4 select-none active:scale-98 ${
+              className={`p-5 rounded-xl border motion-interactive cursor-pointer flex flex-col justify-between gap-4 select-none active:scale-98 ${
                 isSelected
-                  ? 'bg-white/6 hover:bg-white/8 border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
-                  : 'bg-white/3 hover:bg-white/5 border-white/6 hover:border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                  ? 'bg-[#111216]/90 hover:bg-[#16181D]/90 border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                  : 'bg-white/3 hover:bg-white/5 border-white/7 hover:border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]'
               }`}
             >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="text-sm font-semibold text-slate-100">
+                  <span className="text-sm font-semibold text-zinc-100">
                     {lang === 'vi' ? cat.name_vi : cat.name_en}
                   </span>
 
-                  {/* iOS Toggle Switch */}
-                  <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={isSelected}
-                      onClick={() => handleToggleCategory(cat.id)}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full border transition-colors duration-200 focus:outline-none ${
-                        isSelected
-                          ? 'bg-sky-500/80 border-sky-400/30'
-                          : 'bg-white/10 border-white/8'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-all duration-200 ${
-                          isSelected
-                            ? 'translate-x-4.5 bg-white shadow-xs'
-                            : 'translate-x-0.5 bg-white/70'
-                        }`}
-                      />
-                    </button>
+                  {/* Spring Toggle Switch */}
+                  <div className="shrink-0">
+                    <ToggleSwitch
+                      checked={isSelected}
+                      onToggle={() => handleToggleCategory(cat.id)}
+                      stopPropagation
+                      ariaLabel={lang === 'vi' ? cat.name_vi : cat.name_en}
+                    />
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-zinc-400 leading-relaxed">
                   {lang === 'vi' ? cat.description_vi : cat.description_en}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between pt-2.5 border-t border-white/5 text-xs">
-                <div className="flex items-center gap-1.5 text-slate-400">
-                  <FolderOpen className="w-3.5 h-3.5 text-sky-400" />
-                  <span className="font-mono text-[11px] text-slate-400">
+              <div className="flex items-center justify-between pt-2.5 border-t border-white/6 text-xs">
+                <div className="flex items-center gap-1.5 text-zinc-400">
+                  <FolderOpen className="w-3.5 h-3.5 text-zinc-400" />
+                  <span className="font-mono text-[11px] text-zinc-400">
                     {cat.file_count} {lang === 'vi' ? 'tệp tin' : 'files'}
                   </span>
                 </div>
-                <span className="font-mono font-semibold text-sky-300">
+                <span className="font-mono font-semibold text-zinc-100">
                   {formatSize(cat.total_size_bytes)}
                 </span>
               </div>
@@ -331,8 +345,8 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
       </div>
 
       {/* Security Notice Strip */}
-      <div className="p-4 rounded-xl bg-white/3 border border-white/6 flex items-start gap-3 text-xs text-slate-400">
-        <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+      <div className="p-4 rounded-xl bg-white/3 border border-white/7 flex items-start gap-3 text-xs text-zinc-400">
+        <ShieldCheck className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           {lang === 'vi'
             ? 'Cơ chế dọn rác của Meya Debloat tuân thủ nghiêm ngặt nguyên tắc an toàn: tuyệt đối không can thiệp vào registry hệ thống hay các tệp nhạy cảm; tự động bỏ qua nếu tệp đang được tiến trình khác nạp.'

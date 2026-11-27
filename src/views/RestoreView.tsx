@@ -1,23 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
 import {
-  ShieldCheck,
   ShieldAlert,
-  Wrench,
   History,
   Plus,
   ExternalLink,
-  RefreshCw,
-  ShoppingBag,
-  FolderOpen,
   CheckCircle2,
   AlertCircle,
   Loader2,
   Clock,
-  HardDrive,
-  Cpu,
-  FileWarning,
-  Lock,
 } from 'lucide-react';
 import type {
   RestorePointStatus,
@@ -26,27 +18,69 @@ import type {
   Language,
 } from '../types';
 
+const DEFAULT_RESTORE_POINT_NAME = 'Meya Debloat Restore Point';
+
+const formatRestorePointType = (rawType: string, lang: Language): string => {
+  const normalized = rawType.trim().toLowerCase();
+  const isVi = lang === 'vi';
+
+  switch (normalized) {
+    case '0':
+    case 'cài đặt ứng dụng':
+    case 'application install':
+    case 'application_install':
+      return isVi ? 'Cài đặt ứng dụng' : 'Application Install';
+    case '1':
+    case 'gỡ cài đặt':
+    case 'gỡ ứng dụng':
+    case 'application uninstall':
+    case 'application_uninstall':
+      return isVi ? 'Gỡ ứng dụng' : 'Application Uninstall';
+    case '10':
+    case 'cài driver':
+    case 'cài đặt driver':
+    case 'device driver install':
+    case 'device_driver_install':
+      return isVi ? 'Cài đặt Driver' : 'Device Driver Install';
+    case '12':
+    case 'thay đổi cấu hình':
+    case 'modify settings':
+    case 'modify_settings':
+      return isVi ? 'Thay đổi cấu hình' : 'Modify Settings';
+    case '13':
+    case 'thao tác bị hủy':
+    case 'hủy cài đặt':
+    case 'cancelled operation':
+    case 'cancelled_operation':
+      return isVi ? 'Hủy cài đặt' : 'Cancelled Operation';
+    case 'hệ thống':
+    case 'system':
+      return isVi ? 'Hệ thống' : 'System';
+    case 'khác':
+    case 'other':
+      return isVi ? 'Khác' : 'Other';
+    default:
+      if (/^\d+$/.test(normalized)) {
+        return isVi ? 'Hệ thống' : 'System';
+      }
+      return rawType;
+  }
+};
+
 interface RestoreViewProps {
-  dryRun: boolean;
   lang: Language;
   isAdmin: boolean;
   onOpenAdminModal: () => void;
 }
 
 export const RestoreView: React.FC<RestoreViewProps> = ({
-  dryRun,
   lang,
   isAdmin,
   onOpenAdminModal,
 }) => {
   const [status, setStatus] = useState<RestorePointStatus | null>(null);
   const [restorePoints, setRestorePoints] = useState<RestorePointEntry[]>([]);
-  const [isLoadingStatus, setIsLoadingStatus] = useState(false);
-  const [isFixing, setIsFixing] = useState(false);
-  const [fixFeedback, setFixFeedback] = useState<{
-    ok: boolean;
-    message: string;
-  } | null>(null);
+  const [isUnavailable, setIsUnavailable] = useState(false);
 
   const [descriptionInput, setDescriptionInput] = useState('');
   const [isCreating, setIsCreating] = useState(false);
@@ -55,11 +89,10 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
     message: string;
   } | null>(null);
 
-  const [quickFixLoading, setQuickFixLoading] = useState<string | null>(null);
-  const [quickFixMessage, setQuickFixMessage] = useState<string | null>(null);
+  const [showRepairModal, setShowRepairModal] = useState(false);
+  const [isRepairing, setIsRepairing] = useState(false);
 
   const loadRestoreData = useCallback(async () => {
-    setIsLoadingStatus(true);
     try {
       const [st, points] = await Promise.all([
         invoke<RestorePointStatus>('check_restore_point_status'),
@@ -67,10 +100,12 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
       ]);
       setStatus(st);
       setRestorePoints(points);
+      setIsUnavailable(!st.rstrui_exists || !st.srclient_exists);
     } catch (err) {
       console.warn('RestoreView IPC fallback (browser preview):', err);
       setStatus({
         rstrui_exists: true,
+        srclient_exists: true,
         policy_blocked: false,
         policy_disable_sr: false,
         policy_disable_config: false,
@@ -85,16 +120,15 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
         summary_en:
           'Windows System Restore is healthy and actively protecting drive C:.',
       });
+      setIsUnavailable(false);
       setRestorePoints([
         {
           sequence_number: 12,
-          description: 'Meya Debloat Pre-Optimization',
+          description: DEFAULT_RESTORE_POINT_NAME,
           creation_time: '2026-11-26 14:20:00',
           restore_point_type: 'Thay đổi cấu hình',
         },
       ]);
-    } finally {
-      setIsLoadingStatus(false);
     }
   }, []);
 
@@ -104,57 +138,108 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
     });
   }, [loadRestoreData]);
 
-  const handleFixIssues = async () => {
-    if (!isAdmin) {
-      onOpenAdminModal();
-      return;
-    }
-
-    setIsFixing(true);
-    setFixFeedback(null);
-    try {
-      const res = await invoke<FixRestoreResult>('fix_restore_point_issues');
-      setStatus(res.status);
-      setFixFeedback({
-        ok: res.success,
-        message: lang === 'vi' ? res.message_vi : res.message_en,
-      });
-      if (res.success) {
-        const points = await invoke<RestorePointEntry[]>('list_restore_points');
-        setRestorePoints(points);
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setFixFeedback({ ok: false, message: msg });
-    } finally {
-      setIsFixing(false);
-    }
+  const executeCreateRestorePoint = async (targetName: string) => {
+    const msg = await invoke<string>('create_restore_point_manual', {
+      description: targetName,
+    });
+    setCreateFeedback({
+      ok: true,
+      message:
+        lang === 'vi'
+          ? msg
+          : `Successfully created restore point: '${targetName}'.`,
+    });
+    setDescriptionInput('');
+    await loadRestoreData();
   };
 
   const handleCreateRestorePoint = async () => {
+    if (isUnavailable) return;
+
     if (!isAdmin) {
       onOpenAdminModal();
       return;
     }
 
+    const targetName = descriptionInput.trim() || DEFAULT_RESTORE_POINT_NAME;
     setIsCreating(true);
     setCreateFeedback(null);
+
     try {
-      const msg = await invoke<string>('create_restore_point_manual', {
-        description: descriptionInput,
-      });
-      setCreateFeedback({ ok: true, message: msg });
-      setDescriptionInput('');
-      await loadRestoreData();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setCreateFeedback({ ok: false, message: msg });
+      let currentStatus = status;
+      try {
+        currentStatus = await invoke<RestorePointStatus>('check_restore_point_status');
+        setStatus(currentStatus);
+      } catch {
+        // Ignore in browser preview mode
+      }
+
+      if (currentStatus && (!currentStatus.rstrui_exists || !currentStatus.srclient_exists)) {
+        setIsUnavailable(true);
+        return;
+      }
+
+      if (currentStatus && !currentStatus.is_healthy) {
+        setShowRepairModal(true);
+        return;
+      }
+
+      await executeCreateRestorePoint(targetName);
+    } catch {
+      try {
+        const latest = await invoke<RestorePointStatus>('check_restore_point_status');
+        setStatus(latest);
+        if (!latest.rstrui_exists || !latest.srclient_exists) {
+          setIsUnavailable(true);
+          return;
+        }
+        setShowRepairModal(true);
+      } catch {
+        setShowRepairModal(true);
+      }
     } finally {
       setIsCreating(false);
     }
   };
 
+  const handleConfirmAutoRepair = async () => {
+    if (!isAdmin) {
+      setShowRepairModal(false);
+      onOpenAdminModal();
+      return;
+    }
+
+    const targetName = descriptionInput.trim() || DEFAULT_RESTORE_POINT_NAME;
+    setIsRepairing(true);
+    setCreateFeedback(null);
+
+    try {
+      const res = await invoke<FixRestoreResult>('fix_restore_point_issues');
+      setStatus(res.status);
+
+      if (
+        !res.success ||
+        res.rstrui_missing ||
+        !res.status.rstrui_exists ||
+        !res.status.srclient_exists
+      ) {
+        setIsUnavailable(true);
+        setShowRepairModal(false);
+        return;
+      }
+
+      await executeCreateRestorePoint(targetName);
+      setShowRepairModal(false);
+    } catch {
+      setIsUnavailable(true);
+      setShowRepairModal(false);
+    } finally {
+      setIsRepairing(false);
+    }
+  };
+
   const handleOpenSystemRestoreUI = async () => {
+    if (isUnavailable) return;
     setCreateFeedback(null);
     try {
       await invoke('open_system_restore_ui');
@@ -164,286 +249,57 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
     }
   };
 
-  const handleRunQuickFix = async (fixId: string) => {
-    setQuickFixLoading(fixId);
-    setQuickFixMessage(null);
-    try {
-      const msg = await invoke<string>('run_quick_fix_command', {
-        fixId,
-        dryRun,
-      });
-      setQuickFixMessage(msg);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setQuickFixMessage(lang === 'vi' ? `Lỗi: ${msg}` : `Error: ${msg}`);
-    } finally {
-      setQuickFixLoading(null);
-    }
-  };
-
-  const handleOpenLogsFolder = async () => {
-    try {
-      await invoke('open_logs_folder');
-    } catch (err) {
-      console.warn('Open logs folder error:', err);
-    }
-  };
-
   return (
     <div className="w-full px-5 lg:px-7 space-y-6">
       {/* Minimalist Hero Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
-            {lang === 'vi' ? 'Khôi phục & Bảo vệ hệ thống' : 'System Restore & Protection'}
-          </h1>
-          <p className="text-sm text-slate-400 max-w-2xl">
-            {lang === 'vi'
-              ? 'Quản lý Điểm khôi phục Windows, tự động khắc phục lỗi bị tắt trên Windows Custom và sửa nhanh giao diện.'
-              : 'Manage Windows Restore Points, auto-repair stripped Custom Windows policies, and run quick repairs.'}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={loadRestoreData}
-          disabled={isLoadingStatus || isFixing || isCreating}
-          className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/8 hover:bg-white/14 text-white border border-white/14 transition-all duration-150 active:scale-98 shrink-0 disabled:opacity-50"
-        >
-          <RefreshCw
-            className={`w-3.5 h-3.5 ${isLoadingStatus ? 'animate-spin text-sky-400' : ''}`}
-          />
-          <span>{lang === 'vi' ? 'Kiểm tra lại' : 'Recheck'}</span>
-        </button>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-white">
+          {lang === 'vi' ? 'Khôi phục & bảo vệ hệ thống' : 'System Restore & Protection'}
+        </h1>
+        <p className="text-sm text-zinc-400 max-w-2xl">
+          {lang === 'vi'
+            ? 'Tạo và quản lý các điểm khôi phục hệ thống Windows an toàn trước khi tinh chỉnh'
+            : 'Create and manage Windows system restore points safely before making changes'}
+        </p>
       </div>
 
-      {/* Block A: Windows Restore Point Status & Auto-Fix Custom Windows */}
-      <section className="bg-white/4 backdrop-blur-xl border border-white/8 rounded-2xl p-5 space-y-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div
-              className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
-                status?.is_healthy
-                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-                  : 'bg-amber-500/10 border-amber-500/25 text-amber-400'
-              }`}
-            >
-              {status?.is_healthy ? (
-                <ShieldCheck className="w-5 h-5" />
-              ) : (
-                <ShieldAlert className="w-5 h-5" />
-              )}
-            </div>
-            <div className="space-y-0.5">
-              <h2 className="text-sm font-semibold text-white">
-                {lang === 'vi'
-                  ? 'Trạng thái Windows Restore Point & Tương thích Windows Custom'
-                  : 'Windows Restore Point Status & Custom OS Repair'}
-              </h2>
-              <p className="text-xs text-slate-400">
-                {status
-                  ? lang === 'vi'
-                    ? status.summary_vi
-                    : status.summary_en
-                  : lang === 'vi'
-                    ? 'Đang kiểm tra dịch vụ và chính sách hệ thống...'
-                    : 'Checking system services and policies...'}
-              </p>
-            </div>
-          </div>
-
-          {status && !status.is_healthy && (
-            <button
-              type="button"
-              onClick={handleFixIssues}
-              disabled={isFixing}
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold bg-linear-to-b from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_18px_rgba(245,158,11,0.25)] transition-all duration-150 active:scale-98 disabled:opacity-60"
-            >
-              {isFixing ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>{lang === 'vi' ? 'Đang sửa lỗi...' : 'Repairing...'}</span>
-                </>
-              ) : (
-                <>
-                  <Wrench className="w-3.5 h-3.5" />
-                  <span>
-                    {lang === 'vi' ? 'Sửa lỗi & Bật Khôi phục' : 'Fix & Enable Restore'}
-                  </span>
-                </>
-              )}
-            </button>
-          )}
-        </div>
-
-        {/* 4 Status Indicators */}
-        {status && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {/* 1. rstrui.exe */}
-            <div className="p-3.5 rounded-xl bg-white/3 border border-white/6 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <FileWarning
-                  className={`w-4 h-4 shrink-0 ${
-                    status.rstrui_exists ? 'text-emerald-400' : 'text-rose-400'
-                  }`}
-                />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-slate-200 truncate">
-                    {lang === 'vi' ? 'Tệp hệ thống (rstrui)' : 'System File (rstrui)'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {status.rstrui_exists
-                      ? lang === 'vi'
-                        ? 'Sẵn sàng'
-                        : 'Present'
-                      : lang === 'vi'
-                        ? 'Bị cắt bỏ'
-                        : 'Missing'}
-                  </div>
-                </div>
-              </div>
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  status.rstrui_exists ? 'bg-emerald-400' : 'bg-rose-400'
-                }`}
-              />
-            </div>
-
-            {/* 2. Group Policy */}
-            <div className="p-3.5 rounded-xl bg-white/3 border border-white/6 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Lock
-                  className={`w-4 h-4 shrink-0 ${
-                    !status.policy_blocked ? 'text-emerald-400' : 'text-amber-400'
-                  }`}
-                />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-slate-200 truncate">
-                    {lang === 'vi' ? 'Chính sách hệ thống' : 'System Policies'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {!status.policy_blocked
-                      ? lang === 'vi'
-                        ? 'Không chặn'
-                        : 'Unlocked'
-                      : lang === 'vi'
-                        ? 'Đang bị khóa'
-                        : 'Blocked'}
-                  </div>
-                </div>
-              </div>
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  !status.policy_blocked ? 'bg-emerald-400' : 'bg-amber-400'
-                }`}
-              />
-            </div>
-
-            {/* 3. VSS & swprv services */}
-            <div className="p-3.5 rounded-xl bg-white/3 border border-white/6 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Cpu
-                  className={`w-4 h-4 shrink-0 ${
-                    !status.vss_disabled && !status.swprv_disabled
-                      ? 'text-emerald-400'
-                      : 'text-amber-400'
-                  }`}
-                />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-slate-200 truncate">
-                    {lang === 'vi' ? 'Dịch vụ VSS & swprv' : 'VSS & swprv Services'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {!status.vss_disabled && !status.swprv_disabled
-                      ? lang === 'vi'
-                        ? 'Hoạt động tốt'
-                        : 'Ready'
-                      : lang === 'vi'
-                        ? 'Đang bị vô hiệu hóa'
-                        : 'Disabled'}
-                  </div>
-                </div>
-              </div>
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  !status.vss_disabled && !status.swprv_disabled
-                    ? 'bg-emerald-400'
-                    : 'bg-amber-400'
-                }`}
-              />
-            </div>
-
-            {/* 4. System Protection C: */}
-            <div className="p-3.5 rounded-xl bg-white/3 border border-white/6 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <HardDrive
-                  className={`w-4 h-4 shrink-0 ${
-                    status.system_protection_enabled ? 'text-emerald-400' : 'text-amber-400'
-                  }`}
-                />
-                <div className="min-w-0">
-                  <div className="text-xs font-medium text-slate-200 truncate">
-                    {lang === 'vi' ? 'Bảo vệ hệ thống (Ổ C:)' : 'System Protection (C:)'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {status.system_protection_enabled
-                      ? lang === 'vi'
-                        ? 'Đang bật'
-                        : 'Enabled'
-                      : lang === 'vi'
-                        ? 'Đang tắt'
-                        : 'Disabled'}
-                  </div>
-                </div>
-              </div>
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  status.system_protection_enabled ? 'bg-emerald-400' : 'bg-amber-400'
-                }`}
-              />
-            </div>
+      {/* Create & Manage System Restore Points */}
+      <section className="bg-[#111216]/90 backdrop-blur-xl border border-white/7 rounded-2xl p-5 space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+        {isUnavailable && (
+          <div className="p-3.5 rounded-xl bg-white/4 border border-white/10 text-xs text-zinc-300 flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 text-zinc-400 shrink-0" />
+            <span>
+              {lang === 'vi'
+                ? 'Tính năng Khôi phục không hoạt động trên phiên bản Windows này do thiếu thành phần hệ thống.'
+                : 'System Restore is unavailable on this Windows build due to missing system components.'}
+            </span>
           </div>
         )}
 
-        {fixFeedback && (
-          <div
-            className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${
-              fixFeedback.ok
-                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                : 'bg-amber-500/10 border-amber-500/25 text-amber-200'
-            }`}
-          >
-            {fixFeedback.ok ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-            )}
-            <span>{fixFeedback.message}</span>
-          </div>
-        )}
-      </section>
-
-      {/* Block B: Create & Manage System Restore Points */}
-      <section className="bg-white/4 backdrop-blur-xl border border-white/8 rounded-2xl p-5 space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
         {/* Create New Restore Point Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-white/6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-white/7">
           <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <input
               type="text"
               value={descriptionInput}
               onChange={(e) => setDescriptionInput(e.target.value)}
+              disabled={isUnavailable || isCreating || isRepairing}
               placeholder={
                 lang === 'vi'
-                  ? 'Nhập tên điểm khôi phục tùy chọn (VD: Trước khi cài Driver)...'
-                  : 'Optional restore point name (e.g., Before Driver Update)...'
+                  ? 'Nhập tên điểm khôi phục (mặc định: Meya Debloat Restore Point)...'
+                  : 'Restore point name (default: Meya Debloat Restore Point)...'
               }
-              className="flex-1 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400/40 transition-colors"
+              className="flex-1 px-3.5 py-2 rounded-xl bg-white/4 border border-white/8 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/25 motion-interactive disabled:opacity-45 disabled:cursor-not-allowed"
             />
             <button
               type="button"
               onClick={handleCreateRestorePoint}
-              disabled={isCreating}
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_20px_rgba(14,165,233,0.28)] transition-all duration-150 active:scale-98 disabled:opacity-60"
+              disabled={isUnavailable || isCreating || isRepairing}
+              className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold motion-interactive ${
+                isUnavailable || isCreating || isRepairing
+                  ? 'bg-white/5 text-zinc-500 border border-white/7 cursor-not-allowed'
+                  : 'bg-linear-to-b from-[#38BDF8] to-[#0284C7] hover:from-[#52C7FA] hover:to-[#0393DC] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(2,132,199,0.22)] cursor-pointer active:scale-98'
+              }`}
             >
               {isCreating ? (
                 <>
@@ -464,9 +320,10 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
           <button
             type="button"
             onClick={handleOpenSystemRestoreUI}
-            className="inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/8 hover:bg-white/14 text-white border border-white/14 transition-all duration-150 active:scale-98"
+            disabled={isUnavailable}
+            className="inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/9 text-zinc-200 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98 disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
+            <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
             <span>
               {lang === 'vi' ? 'Mở trình khôi phục Windows' : 'Open Windows Restore'}
             </span>
@@ -475,10 +332,10 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
 
         {createFeedback && (
           <div
-            className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${
+            className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 animate-panel-slide-up ${
               createFeedback.ok
-                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                : 'bg-rose-500/10 border-rose-500/25 text-rose-300'
+                ? 'bg-emerald-500/8 border-emerald-500/20 text-emerald-300'
+                : 'bg-rose-500/8 border-rose-500/20 text-rose-300'
             }`}
           >
             {createFeedback.ok ? (
@@ -493,17 +350,17 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
         {/* Restore Points List */}
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-white">
-            <History className="w-4 h-4 text-sky-400" />
+            <History className="w-4 h-4 text-zinc-400" />
             <span>
               {lang === 'vi' ? 'Danh sách điểm khôi phục hiện có' : 'Existing Restore Points'}
             </span>
-            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-white/5 text-slate-300 border border-white/8">
+            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-white/5 text-zinc-300 border border-white/8">
               {restorePoints.length}
             </span>
           </div>
 
           {restorePoints.length === 0 ? (
-            <div className="p-8 text-center rounded-xl bg-white/3 border border-white/6 text-xs text-slate-400">
+            <div className="p-8 text-center rounded-xl bg-white/3 border border-white/7 text-xs text-zinc-400">
               {lang === 'vi'
                 ? 'Chưa có điểm khôi phục nào trên máy (hoặc cần quyền Quản trị viên để đọc).'
                 : 'No restore points found yet (or Administrator rights required to read).'}
@@ -513,24 +370,24 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
               {restorePoints.map((rp) => (
                 <div
                   key={rp.sequence_number}
-                  className="p-4 rounded-xl bg-white/3 hover:bg-white/5 border border-white/6 hover:border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-150 flex flex-col justify-between gap-2.5"
+                  className="p-4 rounded-xl bg-white/3 hover:bg-white/5 border border-white/7 hover:border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] motion-interactive flex flex-col justify-between gap-2.5"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="text-[13px] font-semibold text-slate-100 leading-snug">
+                    <span className="text-[13px] font-semibold text-zinc-100 leading-snug">
                       {rp.description}
                     </span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/6 text-slate-400 border border-white/8 shrink-0">
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/6 text-zinc-400 border border-white/8 shrink-0">
                       #{rp.sequence_number}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-white/5 text-[11px] text-slate-400">
+                  <div className="flex items-center justify-between pt-2 border-t border-white/6 text-[11px] text-zinc-400">
                     <span className="inline-flex items-center gap-1.5 font-mono">
-                      <Clock className="w-3 h-3 text-slate-500" />
+                      <Clock className="w-3 h-3 text-zinc-500" />
                       <span>{rp.creation_time}</span>
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white/5 text-slate-300 border border-white/8">
-                      {rp.restore_point_type}
+                    <span className="px-2 py-0.5 rounded-md bg-white/5 text-zinc-300 border border-white/8">
+                      {formatRestorePointType(rp.restore_point_type, lang)}
                     </span>
                   </div>
                 </div>
@@ -540,61 +397,60 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
         </div>
       </section>
 
-      {/* Block C: Compact Quick Fixes Row + Discreet Logs Folder Link */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-xs font-medium text-slate-400 mr-1">
-            {lang === 'vi' ? 'Sửa lỗi nhanh:' : 'Quick Fixes:'}
-          </span>
+      {/* On-Demand Contextual Repair Modal */}
+      {showRepairModal &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+            <div className="bg-[#111216]/95 backdrop-blur-2xl border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_60px_rgba(0,0,0,0.8)] space-y-5 animate-modal-spring">
+              <div className="flex items-start gap-3.5">
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/8 text-zinc-300 shrink-0">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="text-base font-semibold text-white tracking-tight">
+                    {lang === 'vi'
+                      ? 'Không thể tạo điểm khôi phục'
+                      : 'Unable to Create Restore Point'}
+                  </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    {lang === 'vi'
+                      ? 'Tính năng System Restore trên máy đang bị tắt hoặc bị chặn bởi cấu hình Windows. Bạn có muốn Meya Debloat tự động khắc phục ngay không?'
+                      : 'System Restore is currently disabled or blocked by Windows configuration. Would you like Meya Debloat to repair it automatically now?'}
+                  </p>
+                </div>
+              </div>
 
-          <button
-            type="button"
-            onClick={() => handleRunQuickFix('restart_explorer')}
-            disabled={quickFixLoading !== null}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/8 hover:bg-white/14 text-white border border-white/14 transition-all duration-150 active:scale-98 disabled:opacity-50"
-          >
-            {quickFixLoading === 'restart_explorer' ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
-            ) : (
-              <RefreshCw className="w-3.5 h-3.5 text-sky-400" />
-            )}
-            <span>{lang === 'vi' ? 'Khởi động lại Explorer' : 'Restart Explorer'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleRunQuickFix('reset_store')}
-            disabled={quickFixLoading !== null}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/8 hover:bg-white/14 text-white border border-white/14 transition-all duration-150 active:scale-98 disabled:opacity-50"
-          >
-            {quickFixLoading === 'reset_store' ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
-            ) : (
-              <ShoppingBag className="w-3.5 h-3.5 text-sky-400" />
-            )}
-            <span>{lang === 'vi' ? 'Làm mới cache Store' : 'Reset Store Cache'}</span>
-          </button>
-
-          {quickFixMessage && (
-            <span className="text-xs text-sky-300 inline-flex items-center gap-1.5 ml-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span>{quickFixMessage}</span>
-            </span>
-          )}
-        </div>
-
-        {/* Discreet Open Logs Folder Link */}
-        <button
-          type="button"
-          onClick={handleOpenLogsFolder}
-          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors self-end sm:self-auto shrink-0"
-        >
-          <FolderOpen className="w-3.5 h-3.5" />
-          <span className="hover:underline underline-offset-4">
-            {lang === 'vi' ? 'Mở thư mục nhật ký' : 'Open Logs Folder'}
-          </span>
-        </button>
-      </div>
+              <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowRepairModal(false)}
+                  disabled={isRepairing}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/9 text-zinc-300 hover:text-white border border-white/10 cursor-pointer motion-interactive active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+                >
+                  {lang === 'vi' ? 'Không' : 'No'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmAutoRepair}
+                  disabled={isRepairing}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-linear-to-b from-[#38BDF8] to-[#0284C7] hover:from-[#52C7FA] hover:to-[#0393DC] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(2,132,199,0.22)] cursor-pointer motion-interactive active:scale-98 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
+                >
+                  {isRepairing ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>{lang === 'vi' ? 'Đang tự động sửa...' : 'Repairing...'}</span>
+                    </>
+                  ) : (
+                    <span>
+                      {lang === 'vi' ? 'Có, tự động sửa lỗi' : 'Yes, Auto-Repair'}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

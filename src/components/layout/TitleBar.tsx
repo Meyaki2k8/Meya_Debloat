@@ -72,7 +72,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ lang, onToggleLang }) => {
   return (
     <header
       data-tauri-drag-region
-      className="h-12 shrink-0 w-full bg-[#07090D]/80 backdrop-blur-xl border-b border-white/6 flex items-center justify-between pl-4 select-none relative z-50"
+      className="h-12 shrink-0 w-full bg-[#09090B]/85 backdrop-blur-xl border-b border-white/7 flex items-center justify-between pl-4 select-none relative z-50"
     >
       {/* Left: Horizontal Brand Logo + Version Badge (draggable) */}
       <div
@@ -84,7 +84,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ lang, onToggleLang }) => {
           alt="Meya Debloat"
           className="h-8 w-auto object-contain select-none pointer-events-none"
         />
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-slate-400 border border-white/8 shrink-0 pointer-events-none">
+        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-zinc-400 border border-white/8 shrink-0 pointer-events-none">
           v0.1.0
         </span>
       </div>
@@ -92,19 +92,25 @@ export const TitleBar: React.FC<TitleBarProps> = ({ lang, onToggleLang }) => {
       {/* Center Drag Spacer */}
       <div data-tauri-drag-region className="flex-1 h-full min-w-4" />
 
-      {/* Right: Language Segmented Pill + Windows 11 Window Controls (non-drag) */}
+      {/* Right: Language Segmented Pill + Windows Window Controls (non-drag) */}
       <div className="flex items-center gap-2 h-full shrink-0">
         {/* Language Segmented Pill VI | EN */}
-        <div className="flex items-center p-0.5 rounded-lg bg-white/5 border border-white/8">
+        <div className="relative flex items-center p-0.5 rounded-lg bg-white/5 border border-white/8">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-8 rounded-md bg-white/12 shadow-xs segmented-sliding-pill"
+            style={{
+              transform:
+                lang === 'en' ? 'translate3d(100%, 0, 0)' : 'translate3d(0, 0, 0)',
+            }}
+          />
           <button
             type="button"
             onClick={() => {
               if (lang !== 'vi') onToggleLang();
             }}
-            className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold transition-all duration-150 ${
-              lang === 'vi'
-                ? 'bg-white/12 text-white shadow-xs'
-                : 'text-slate-400 hover:text-slate-200'
+            className={`relative z-10 w-8 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer motion-interactive active:scale-96 ${
+              lang === 'vi' ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             VI
@@ -114,10 +120,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({ lang, onToggleLang }) => {
             onClick={() => {
               if (lang !== 'en') onToggleLang();
             }}
-            className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold transition-all duration-150 ${
-              lang === 'en'
-                ? 'bg-white/12 text-white shadow-xs'
-                : 'text-slate-400 hover:text-slate-200'
+            className={`relative z-10 w-8 py-0.5 rounded-md text-[11px] font-semibold cursor-pointer motion-interactive active:scale-96 ${
+              lang === 'en' ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             EN
@@ -127,14 +131,14 @@ export const TitleBar: React.FC<TitleBarProps> = ({ lang, onToggleLang }) => {
         {/* Hairline separator */}
         <div className="w-px h-4 bg-white/8 ml-0.5" />
 
-        {/* Windows 11 Window Controls */}
+        {/* Windows Window Controls */}
         <div className="flex items-center h-full">
           <button
             type="button"
             onClick={handleMinimize}
             aria-label={lang === 'vi' ? 'Thu nhỏ' : 'Minimize'}
             title={lang === 'vi' ? 'Thu nhỏ' : 'Minimize'}
-            className="h-12 w-11 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/8 transition-colors duration-150"
+            className="h-12 w-11 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/8 motion-interactive"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -160,7 +164,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ lang, onToggleLang }) => {
                   ? 'Phóng to'
                   : 'Maximize'
             }
-            className="h-12 w-11 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/8 transition-colors duration-150"
+            className="h-12 w-11 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/8 motion-interactive"
           >
             {isMaximized ? (
               <Copy className="w-3 h-3" />
@@ -174,7 +178,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ lang, onToggleLang }) => {
             onClick={handleClose}
             aria-label={lang === 'vi' ? 'Đóng' : 'Close'}
             title={lang === 'vi' ? 'Đóng' : 'Close'}
-            className="h-12 w-11 flex items-center justify-center text-slate-400 hover:text-white hover:bg-rose-500/80 transition-colors duration-150"
+            className="h-12 w-11 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-rose-500/80 motion-interactive"
           >
             <X className="w-3.5 h-3.5" />
           </button>

@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE};
 use winreg::RegKey;
 
@@ -184,4 +185,51 @@ pub fn restore_registry_entry(
     }
 
     Ok(())
+}
+
+/// Kiểm tra xem subkey Registry có tồn tại hay không
+pub fn registry_key_exists(hive: &str, subkey: &str) -> bool {
+    let Some(predef) = get_predef_key(hive) else {
+        return false;
+    };
+    predef.open_subkey_with_flags(subkey, KEY_READ).is_ok()
+}
+
+/// Xóa giá trị Registry nếu tồn tại, trả về `Ok(true)` nếu đã xóa, `Ok(false)` nếu không tồn tại.
+pub fn delete_registry_value_if_exists(
+    hive: &str,
+    subkey: &str,
+    value_name: &str,
+) -> Result<bool, String> {
+    let predef =
+        get_predef_key(hive).ok_or_else(|| format!("Hive không hợp lệ: {}", hive))?;
+
+    let key = match predef.open_subkey_with_flags(subkey, KEY_WRITE) {
+        Ok(k) => k,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(false),
+        Err(e) => {
+            return Err(format!(
+                "Lỗi mở khóa Registry {}\\{} để xóa giá trị {}: {}",
+                hive, subkey, value_name, e
+            ));
+        }
+    };
+
+    match key.delete_value(value_name) {
+        Ok(()) => {
+            log_entry(
+                "INFO",
+                &format!(
+                    "Đã xóa giá trị Registry: {}\\{} -> {}",
+                    hive, subkey, value_name
+                ),
+            );
+            Ok(true)
+        }
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(format!(
+            "Lỗi xóa giá trị Registry {}\\{} -> {}: {}",
+            hive, subkey, value_name, e
+        )),
+    }
 }

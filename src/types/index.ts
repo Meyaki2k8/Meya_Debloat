@@ -1,4 +1,6 @@
 export type SafetyLevel = 'Safe' | 'Recommended' | 'Optional';
+export type OsFamily = 'win10' | 'win11';
+export type OsTarget = 'all' | 'win10' | 'win11';
 
 export interface RecommendedPreset {
   preset_name: string;
@@ -10,6 +12,7 @@ export interface RecommendedPreset {
 }
 
 export interface SystemInfo {
+  os_family: OsFamily;
   edition: string;
   edition_raw: string;
   product_name: string;
@@ -26,6 +29,7 @@ export interface SystemInfo {
 export interface DebloatItem {
   id: string;
   module_id: string;
+  os_target: OsTarget;
   name_vi: string;
   name_en: string;
   description_vi: string;
@@ -38,6 +42,7 @@ export interface DebloatItem {
 
 export interface DebloatModule {
   id: string;
+  os_target: OsTarget;
   name_vi: string;
   name_en: string;
   description_vi: string;
@@ -104,6 +109,7 @@ export interface StartupItem {
 
 export interface RestorePointStatus {
   rstrui_exists: boolean;
+  srclient_exists: boolean;
   policy_blocked: boolean;
   policy_disable_sr: boolean;
   policy_disable_config: boolean;

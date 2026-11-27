@@ -3,6 +3,8 @@ use sysinfo::{DiskKind, Disks, System};
 use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ};
 use winreg::RegKey;
 
+use crate::modules::{get_all_modules, is_os_target_compatible};
+
 #[repr(C)]
 struct SystemPowerStatus {
     _ac_line_status: u8,
@@ -20,6 +22,7 @@ unsafe extern "system" {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SystemInfo {
+    pub os_family: String, // "win10" | "win11"
     pub edition: String,
     pub edition_raw: String,
     pub product_name: String,
@@ -43,12 +46,20 @@ pub struct RecommendedPreset {
     pub disable_wsearch_recommended: bool,
 }
 
+/// Phân loại hệ điều hành thuần theo `CurrentBuildNumber` (không dựa vào `ProductName` trong Registry).
+/// Build >= 22000 -> `("win11", "Windows 11")`; Build < 22000 -> `("win10", "Windows 10")`.
+pub fn resolve_os_from_build(build_number: &str) -> (&'static str, &'static str) {
+    match build_number.trim().parse::<u32>() {
+        Ok(b_num) if b_num < 22000 => ("win10", "Windows 10"),
+        _ => ("win11", "Windows 11"),
+    }
+}
+
 pub fn detect_system_info() -> SystemInfo {
-    // 1. Read Windows Version & Edition via Registry
+    // 1. Đọc CurrentBuildNumber, DisplayVersion, EditionID & UBR từ Registry (không dựa vào ProductName)
     let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
-    let mut product_name = "Windows 11".to_string();
     let mut edition_raw = "Professional".to_string();
-    let mut display_version = "24H2".to_string();
+    let mut display_version = String::new();
     let mut build_number = "26100".to_string();
     let mut ubr: u32 = 0;
 
@@ -56,28 +67,41 @@ pub fn detect_system_info() -> SystemInfo {
         r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
         KEY_READ,
     ) {
-        if let Ok(val) = cur_ver.get_value::<String, _>("ProductName") {
-            product_name = val;
-        }
         if let Ok(val) = cur_ver.get_value::<String, _>("EditionID") {
             edition_raw = val;
         }
         if let Ok(val) = cur_ver.get_value::<String, _>("DisplayVersion") {
-            display_version = val;
+            if !val.trim().is_empty() {
+                display_version = val;
+            }
+        }
+        if display_version.is_empty() {
+            if let Ok(val) = cur_ver.get_value::<String, _>("ReleaseId") {
+                if !val.trim().is_empty() {
+                    display_version = val;
+                }
+            }
         }
         if let Ok(val) = cur_ver.get_value::<String, _>("CurrentBuildNumber") {
-            build_number = val;
+            if !val.trim().is_empty() {
+                build_number = val;
+            }
         }
         if let Ok(val) = cur_ver.get_value::<u32, _>("UBR") {
             ubr = val;
         }
     }
 
-    // Sửa lỗi nhận diện hệ điều hành: kiểm tra CurrentBuildNumber >= 22000 thì đổi "Windows 10" thành "Windows 11"
-    if let Ok(b_num) = build_number.parse::<u32>() {
-        if b_num >= 22000 && product_name.contains("Windows 10") {
-            product_name = product_name.replace("Windows 10", "Windows 11");
-        }
+    let (os_family_str, display_os_name) = resolve_os_from_build(&build_number);
+    let os_family = os_family_str.to_string();
+    let product_name = display_os_name.to_string();
+
+    if display_version.is_empty() {
+        display_version = if os_family == "win10" {
+            "22H2".to_string()
+        } else {
+            "24H2".to_string()
+        };
     }
 
     let edition = if edition_raw.to_lowercase().contains("core") {
@@ -108,8 +132,9 @@ pub fn detect_system_info() -> SystemInfo {
     // 4. Chassis Type (Laptop vs Desktop) qua Win32 API thuần GetSystemPowerStatus - 0% powershell
     let chassis_type = detect_chassis_type();
 
-    // 5. Calculate Recommended Preset
+    // 5. Calculate Recommended Preset filtered by os_family
     let recommended_preset = compute_recommended_preset(
+        &os_family,
         &edition,
         ram_gb,
         &drive_type,
@@ -117,6 +142,7 @@ pub fn detect_system_info() -> SystemInfo {
     );
 
     SystemInfo {
+        os_family,
         edition,
         edition_raw,
         product_name,
@@ -170,7 +196,8 @@ fn detect_chassis_type() -> String {
     "Desktop".to_string()
 }
 
-fn compute_recommended_preset(
+pub fn compute_recommended_preset(
+    os_family: &str,
     _edition: &str,
     ram_gb: u32,
     drive_type: &str,
@@ -182,40 +209,18 @@ fn compute_recommended_preset(
     let disable_sysmain_recommended = is_ssd && is_low_or_mid_ram;
     let disable_wsearch_recommended = false;
 
-    let mut recommended_item_ids = vec![
-        // Module 1: Windows Apps
-        "appx_consumer_junk".to_string(),
-        "appx_cloud_content_block".to_string(),
-        // Module 2: App & OEM Debloat
-        "oem_edge_debloat".to_string(),
-        "oem_chrome_debloat".to_string(),
-        "oem_firefox_debloat".to_string(),
-        "oem_brave_debloat".to_string(),
-        "oem_block_accessory_bloat".to_string(),
-        // Module 3: Windows AI Cleanup
-        "ai_disable_recall".to_string(),
-        "ai_disable_click_to_do".to_string(),
-        "ai_disable_edge_paint".to_string(),
-        "ai_service_fabric_manual".to_string(),
-        // Module 4: Background & Telemetry
-        "task_telemetry_appraiser".to_string(),
-        "task_ceip_consolidator".to_string(),
-        "task_disk_diagnostic".to_string(),
-        "task_feedback_dmclient".to_string(),
-        "telemetry_activity_location".to_string(),
-        "svc_disable_wersvc".to_string(),
-        "svc_disable_fax".to_string(),
-        "svc_disable_remote_registry".to_string(),
-        // Module 5: Clean UI
-        "ui_disable_lockscreen_ads".to_string(),
-        "ui_disable_bing_search".to_string(),
-        "ui_disable_widgets".to_string(),
-        "ui_hide_settings_home".to_string(),
-        "ui_hide_explorer_home_gallery".to_string(),
-    ];
-
-    if disable_sysmain_recommended {
-        recommended_item_ids.push("svc_disable_sysmain".to_string());
+    let mut recommended_item_ids = Vec::new();
+    for module in get_all_modules() {
+        for item in module.items {
+            if !is_os_target_compatible(&item.os_target, os_family) {
+                continue;
+            }
+            if item.default_enabled
+                || (item.id == "svc_disable_sysmain" && disable_sysmain_recommended)
+            {
+                recommended_item_ids.push(item.id);
+            }
+        }
     }
 
     let explanation_vi = if disable_sysmain_recommended {
@@ -243,11 +248,55 @@ fn compute_recommended_preset(
     };
 
     RecommendedPreset {
-        preset_name: "Cấu hình Khuyên dùng An toàn".to_string(),
+        preset_name: "Cấu hình khuyên dùng an toàn".to_string(),
         explanation_vi,
         explanation_en,
         recommended_item_ids,
         disable_sysmain_recommended,
         disable_wsearch_recommended,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{compute_recommended_preset, resolve_os_from_build};
+
+    #[test]
+    fn detects_windows_10_and_11_strictly_from_build_number() {
+        assert_eq!(resolve_os_from_build("19045"), ("win10", "Windows 10"));
+        assert_eq!(resolve_os_from_build("21999"), ("win10", "Windows 10"));
+        assert_eq!(resolve_os_from_build("22000"), ("win11", "Windows 11"));
+        assert_eq!(resolve_os_from_build("26100"), ("win11", "Windows 11"));
+    }
+
+    #[test]
+    fn recommended_preset_filters_items_by_os_family() {
+        let win10 = compute_recommended_preset("win10", "Pro", 16, "SSD", "Desktop");
+        assert!(win10.recommended_item_ids.contains(&"ui_win10_taskbar_cleanup".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"ui_win10_hide_3d_objects".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"sys_disable_startup_delay".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"privacy_advertising_id".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"privacy_input_speech".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"privacy_feedback_prompts".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"privacy_background_apps".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"sys_disable_wifi_sense".to_string()));
+        assert!(win10.recommended_item_ids.contains(&"ui_explorer_open_this_pc".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"sys_disable_setting_sync".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"ai_disable_recall".to_string()));
+        assert!(!win10.recommended_item_ids.contains(&"ui_taskbar_end_task".to_string()));
+
+        let win11 = compute_recommended_preset("win11", "Pro", 16, "SSD", "Desktop");
+        assert!(win11.recommended_item_ids.contains(&"ai_disable_recall".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"ui_taskbar_end_task".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"sys_disable_startup_delay".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"privacy_advertising_id".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"privacy_input_speech".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"privacy_feedback_prompts".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"privacy_background_apps".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"sys_disable_wifi_sense".to_string()));
+        assert!(win11.recommended_item_ids.contains(&"ui_explorer_open_this_pc".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"sys_disable_setting_sync".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"ui_win10_taskbar_cleanup".to_string()));
+        assert!(!win11.recommended_item_ids.contains(&"ui_win10_hide_3d_objects".to_string()));
     }
 }

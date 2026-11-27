@@ -1,8 +1,8 @@
 [package]
 name = "meya-debloat"
 version = "0.1.0"
-description = "Meya Debloat - Windows 11 Optimization Tool"
-authors = ["Meyaki"]
+description = "Modern Windows 10 & Windows 11 optimization and debloat utility"
+authors = ["Meya"]
 license = "MIT"
 edition = "2024"
 rust-version = "1.90"
@@ -23,6 +23,20 @@ tauri-plugin-log = "2"
 winreg = "0.55"
 sysinfo = "0.33"
 chrono = { version = "0.4", features = ["serde"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Ole",
+    "Win32_System_Restore",
+    "Win32_System_Rpc",
+    "Win32_System_Services",
+    "Win32_System_Variant",
+    "Win32_System_Wmi",
+] }
 
 [profile.release]
 panic = "abort"

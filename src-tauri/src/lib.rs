@@ -156,7 +156,7 @@ fn export_diagnostics_sync() -> Result<String, String> {
          ===============================================\n\
          Thời gian xuất: {}\n\
          Quyền Administrator: {}\n\
-         Hệ điều hành: {}\n\
+         Hệ điều hành: {} ({})\n\
          Phiên bản (Display Version): {}\n\
          Build Number: {}\n\
          Phiên bản SKU (Edition): {} ({})\n\
@@ -176,6 +176,7 @@ fn export_diagnostics_sync() -> Result<String, String> {
             "Quyền người dùng thường"
         },
         sys_info.product_name,
+        sys_info.os_family,
         sys_info.display_version,
         sys_info.full_build,
         sys_info.edition,

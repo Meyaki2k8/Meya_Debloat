@@ -28,24 +28,43 @@ pub const APPX_HARD_WHITELIST: &[&str] = &[
     "Microsoft.CredDialogHost",
     "Microsoft.ECApp",
     "Microsoft.LockApp",
+    "Microsoft.WindowsCamera",
+    "Microsoft.MicrosoftStickyNotes",
+    "Microsoft.WindowsCalculator",
+    "Microsoft.Windows.Photos",
+    "Microsoft.WindowsNotepad",
+    "Microsoft.Paint",
+    "Microsoft.ScreenSketch",
 ];
 
-/// Danh sách các gói UWP rác mặc định thường có trên Windows 11
+/// Danh sách các gói UWP rác an toàn thường có trên Windows 10 & Windows 11
 pub const DEFAULT_JUNK_PACKAGES: &[&str] = &[
+    "Microsoft.3DBuilder",
+    "Microsoft.BingFinance",
     "Microsoft.BingNews",
+    "Microsoft.BingSports",
     "Microsoft.BingWeather",
     "Clipchamp.Clipchamp",
     "Microsoft.549981C3F5F10", // Cortana
     "Microsoft.GetHelp",
     "Microsoft.Getstarted",
+    "Microsoft.Messaging",
+    "Microsoft.Microsoft3DViewer",
     "Microsoft.MicrosoftOfficeHub",
     "Microsoft.MicrosoftSolitaireCollection",
+    "Microsoft.MixedReality.Portal",
+    "Microsoft.OneConnect",
     "Microsoft.People",
+    "Microsoft.Print3D",
+    "Microsoft.SkypeApp",
     "Microsoft.Todos",
+    "Microsoft.Wallet",
     "Microsoft.WindowsFeedbackHub",
+    "Microsoft.WindowsMaps",
     "Microsoft.ZuneMusic",
     "Microsoft.ZuneVideo",
     "MicrosoftTeams",
+    "MSTeams",
     "Microsoft.YourPhone",
 ];
 
@@ -70,25 +89,43 @@ struct RawAppxEntry {
     is_framework: Option<bool>,
 }
 
+/// Kiểm tra một tên gói AppX có nằm trong danh sách bảo vệ cứng hay không.
+pub fn is_appx_whitelisted(name: &str) -> bool {
+    let lower_name = name.to_lowercase();
+    APPX_HARD_WHITELIST.iter().any(|wl| {
+        name.eq_ignore_ascii_case(wl) || lower_name.starts_with(&wl.to_lowercase())
+    })
+}
+
 /// Chuyển đổi tên gói kỹ thuật sang tên hiển thị thân thiện
 pub fn get_friendly_app_name(name: &str) -> String {
     match name {
-        "Microsoft.BingNews" => "Tin tức & Báo chí (Bing News)".to_string(),
+        "Microsoft.3DBuilder" => "Trình dựng mô hình 3D Builder".to_string(),
+        "Microsoft.BingFinance" => "Tài chính & chứng khoán (Bing Finance)".to_string(),
+        "Microsoft.BingNews" => "Tin tức & báo chí (Bing News)".to_string(),
+        "Microsoft.BingSports" => "Thể thao (Bing Sports)".to_string(),
         "Microsoft.BingWeather" => "Thời tiết (Bing Weather)".to_string(),
         "Clipchamp.Clipchamp" => "Trình chỉnh sửa video Clipchamp".to_string(),
         "Microsoft.549981C3F5F10" => "Trợ lý ảo Cortana".to_string(),
         "Microsoft.GetHelp" => "Yêu cầu trợ giúp (Get Help)".to_string(),
         "Microsoft.Getstarted" => "Bắt đầu với Windows (Tips / Get Started)".to_string(),
+        "Microsoft.Messaging" => "Nhắn tin Microsoft Messaging".to_string(),
+        "Microsoft.Microsoft3DViewer" => "Trình xem mô hình 3D Viewer".to_string(),
         "Microsoft.MicrosoftOfficeHub" => "Cổng Office Hub quảng cáo".to_string(),
         "Microsoft.MicrosoftSolitaireCollection" => "Bộ bài Solitaire Collection".to_string(),
-        "Microsoft.People" => "Danh bạ People (Lỗi thời)".to_string(),
+        "Microsoft.MixedReality.Portal" => "Cổng thực tế ảo Mixed Reality Portal".to_string(),
+        "Microsoft.OneConnect" => "Gói cước di động (Mobile Plans / OneConnect)".to_string(),
+        "Microsoft.People" => "Danh bạ People (lỗi thời)".to_string(),
+        "Microsoft.Print3D" => "In mô hình 3D (Print 3D)".to_string(),
+        "Microsoft.SkypeApp" => "Ứng dụng gọi điện Skype".to_string(),
         "Microsoft.Todos" => "Quản lý việc cần làm Microsoft To Do".to_string(),
+        "Microsoft.Wallet" => "Ví thanh toán Microsoft Wallet".to_string(),
         "Microsoft.WindowsFeedbackHub" => "Trung tâm phản hồi (Feedback Hub)".to_string(),
         "Microsoft.ZuneMusic" => "Trình phát nhạc Media Player (Zune Music)".to_string(),
         "Microsoft.ZuneVideo" => "Phim & TV (Films & TV)".to_string(),
-        "MicrosoftTeams" => "Microsoft Teams cho cá nhân".to_string(),
+        "MicrosoftTeams" | "MSTeams" => "Microsoft Teams cho cá nhân".to_string(),
         "Microsoft.YourPhone" => "Liên kết điện thoại (Phone Link)".to_string(),
-        "Microsoft.OutlookForWindows" => "Microsoft Outlook (Bản mới / Web wrapper)".to_string(),
+        "Microsoft.OutlookForWindows" => "Microsoft Outlook (bản mới)".to_string(),
         "Microsoft.XboxApp" | "Microsoft.GamingApp" => "Ứng dụng Xbox".to_string(),
         "Microsoft.XboxSpeechToTextOverlay" => "Lớp phủ chuyển giọng nói Xbox".to_string(),
         "Microsoft.PowerAutomateDesktop" => "Power Automate Desktop".to_string(),
@@ -150,10 +187,7 @@ pub fn scan_installed_appx_packages() -> Result<Vec<AppxPackageInfo>, String> {
         }
 
         // Bỏ qua nếu nằm trong Whitelist cứng
-        let is_whitelisted = APPX_HARD_WHITELIST.iter().any(|wl| {
-            name.eq_ignore_ascii_case(wl) || name.to_lowercase().starts_with(&wl.to_lowercase())
-        });
-        if is_whitelisted {
+        if is_appx_whitelisted(&name) {
             continue;
         }
 
@@ -194,12 +228,7 @@ pub fn remove_appx_packages_batch(package_names: &[String], dry_run: bool) -> Re
 
     for pkg in package_names {
         // Kiểm tra an toàn Whitelist cứng một lần nữa tại tầng thực thi (Defense-in-depth)
-        let is_whitelisted = APPX_HARD_WHITELIST.iter().any(|wl| {
-            pkg.eq_ignore_ascii_case(wl)
-                || pkg.to_lowercase().starts_with(&wl.to_lowercase())
-        });
-
-        if is_whitelisted {
+        if is_appx_whitelisted(pkg) {
             log_entry(
                 "WARN",
                 &format!("Từ chối gỡ bỏ: Ứng dụng '{}' nằm trong danh sách bảo vệ cốt lõi của Windows.", pkg),
@@ -259,4 +288,67 @@ pub fn remove_appx_packages_batch(package_names: &[String], dry_run: bool) -> Re
     );
 
     Ok(safe_packages.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_appx_whitelisted, DEFAULT_JUNK_PACKAGES};
+
+    #[test]
+    fn hard_whitelist_protects_all_essential_windows_apps() {
+        let must_protect = [
+            "Microsoft.WindowsStore",
+            "Microsoft.DesktopAppInstaller",
+            "Microsoft.EdgeWebView2",
+            "Microsoft.BioEnrollment",
+            "Microsoft.XboxIdentityProvider",
+            "Microsoft.WindowsCamera",
+            "Microsoft.MicrosoftStickyNotes",
+            "Microsoft.WindowsCalculator",
+            "Microsoft.Windows.Photos",
+            "Microsoft.WindowsNotepad",
+            "Microsoft.Paint",
+            "Microsoft.ScreenSketch",
+            "Microsoft.WindowsTerminal",
+        ];
+
+        for pkg in must_protect {
+            assert!(
+                is_appx_whitelisted(pkg),
+                "Essential package '{}' must remain hard-whitelisted",
+                pkg
+            );
+        }
+    }
+
+    #[test]
+    fn default_junk_packages_never_collide_with_hard_whitelist() {
+        for pkg in DEFAULT_JUNK_PACKAGES {
+            assert!(
+                !is_appx_whitelisted(pkg),
+                "Junk package '{}' must not collide with hard whitelist",
+                pkg
+            );
+        }
+
+        for expected_win10_junk in [
+            "Microsoft.3DBuilder",
+            "Microsoft.Print3D",
+            "Microsoft.Messaging",
+            "Microsoft.OneConnect",
+            "Microsoft.People",
+            "Microsoft.MixedReality.Portal",
+            "Microsoft.Getstarted",
+            "Microsoft.GetHelp",
+            "Microsoft.MicrosoftOfficeHub",
+            "Microsoft.WindowsMaps",
+            "Microsoft.SkypeApp",
+        ] {
+            assert!(
+                DEFAULT_JUNK_PACKAGES.contains(&expected_win10_junk),
+                "Missing expected safe Windows 10/11 junk package '{}'",
+                expected_win10_junk
+            );
+        }
+    }
 }

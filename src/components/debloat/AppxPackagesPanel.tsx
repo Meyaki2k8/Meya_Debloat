@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import {
   Search,
@@ -9,98 +9,116 @@ import {
   AlertCircle,
   Sparkles,
   RefreshCw,
+  Check,
 } from 'lucide-react';
 import type { AppxPackageInfo, Language } from '../../types';
 
 interface AppxPackagesPanelProps {
   dryRun: boolean;
   lang: Language;
+  cachedPackages: AppxPackageInfo[] | null;
+  selectedNames: Set<string>;
+  onUpdateCache: (packages: AppxPackageInfo[], selectedNames: Set<string>) => void;
+  onChangeSelectedNames: (next: Set<string>) => void;
 }
 
-export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({ dryRun, lang }) => {
-  const [packages, setPackages] = useState<AppxPackageInfo[]>([]);
-  const [loading, setLoading] = useState(false);
+const BROWSER_MOCK_PACKAGES: AppxPackageInfo[] = [
+  {
+    name: 'Microsoft.BingNews',
+    display_name: 'Tin tức & báo chí (Bing News)',
+    package_full_name: 'Microsoft.BingNews_4.54.52002.0_x64__8wekyb3d8bbwe',
+    is_removable: true,
+    is_recommended: true,
+  },
+  {
+    name: 'Microsoft.BingWeather',
+    display_name: 'Thời tiết (Bing Weather)',
+    package_full_name: 'Microsoft.BingWeather_4.54.52002.0_x64__8wekyb3d8bbwe',
+    is_removable: true,
+    is_recommended: true,
+  },
+  {
+    name: 'Clipchamp.Clipchamp',
+    display_name: 'Trình chỉnh sửa video Clipchamp',
+    package_full_name: 'Clipchamp.Clipchamp_3.1.10.0_neutral__yxz26nhyzhsrt',
+    is_removable: true,
+    is_recommended: true,
+  },
+  {
+    name: 'Microsoft.MicrosoftSolitaireCollection',
+    display_name: 'Bộ bài Solitaire Collection',
+    package_full_name: 'Microsoft.MicrosoftSolitaireCollection_4.19.3051.0_x64__8wekyb3d8bbwe',
+    is_removable: true,
+    is_recommended: true,
+  },
+  {
+    name: 'Microsoft.WindowsFeedbackHub',
+    display_name: 'Trung tâm phản hồi (Feedback Hub)',
+    package_full_name: 'Microsoft.WindowsFeedbackHub_1.2407.2272.0_x64__8wekyb3d8bbwe',
+    is_removable: true,
+    is_recommended: true,
+  },
+  {
+    name: 'Microsoft.OutlookForWindows',
+    display_name: 'Microsoft Outlook (bản mới)',
+    package_full_name: 'Microsoft.OutlookForWindows_1.2024.1107.100_x64__8wekyb3d8bbwe',
+    is_removable: true,
+    is_recommended: false,
+  },
+  {
+    name: 'Microsoft.YourPhone',
+    display_name: 'Liên kết điện thoại (Phone Link)',
+    package_full_name: 'Microsoft.YourPhone_1.24092.122.0_x64__8wekyb3d8bbwe',
+    is_removable: true,
+    is_recommended: false,
+  },
+];
+
+export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({
+  dryRun,
+  lang,
+  cachedPackages,
+  selectedNames,
+  onUpdateCache,
+  onChangeSelectedNames,
+}) => {
+  const [loading, setLoading] = useState(cachedPackages === null);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedNames, setSelectedNames] = useState<Set<string>>(new Set());
   const [isRemoving, setIsRemoving] = useState(false);
   const [removalResult, setRemovalResult] = useState<string | null>(null);
 
-  const loadPackages = React.useCallback(async () => {
+  const packages = useMemo(() => cachedPackages ?? [], [cachedPackages]);
+
+  const scanPackages = useCallback(async () => {
     setLoading(true);
     setError(null);
     setRemovalResult(null);
     try {
       const res = await invoke<AppxPackageInfo[]>('scan_installed_appx');
-      setPackages(res);
-      const recommended = res.filter((p) => p.is_recommended).map((p) => p.name);
-      setSelectedNames(new Set(recommended));
+      const recommended = new Set(
+        res.filter((p) => p.is_recommended).map((p) => p.name)
+      );
+      onUpdateCache(res, recommended);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       console.warn('Scan AppX fallback (browser preview):', msg);
-      const mockList: AppxPackageInfo[] = [
-        {
-          name: 'Microsoft.BingNews',
-          display_name: 'Tin tức & Báo chí (Bing News)',
-          package_full_name: 'Microsoft.BingNews_4.54.52002.0_x64__8wekyb3d8bbwe',
-          is_removable: true,
-          is_recommended: true,
-        },
-        {
-          name: 'Microsoft.BingWeather',
-          display_name: 'Thời tiết (Bing Weather)',
-          package_full_name: 'Microsoft.BingWeather_4.54.52002.0_x64__8wekyb3d8bbwe',
-          is_removable: true,
-          is_recommended: true,
-        },
-        {
-          name: 'Clipchamp.Clipchamp',
-          display_name: 'Trình chỉnh sửa video Clipchamp',
-          package_full_name: 'Clipchamp.Clipchamp_3.1.10.0_neutral__yxz26nhyzhsrt',
-          is_removable: true,
-          is_recommended: true,
-        },
-        {
-          name: 'Microsoft.MicrosoftSolitaireCollection',
-          display_name: 'Bộ bài Solitaire Collection',
-          package_full_name: 'Microsoft.MicrosoftSolitaireCollection_4.19.3051.0_x64__8wekyb3d8bbwe',
-          is_removable: true,
-          is_recommended: true,
-        },
-        {
-          name: 'Microsoft.WindowsFeedbackHub',
-          display_name: 'Trung tâm phản hồi (Feedback Hub)',
-          package_full_name: 'Microsoft.WindowsFeedbackHub_1.2407.2272.0_x64__8wekyb3d8bbwe',
-          is_removable: true,
-          is_recommended: true,
-        },
-        {
-          name: 'Microsoft.OutlookForWindows',
-          display_name: 'Microsoft Outlook (Bản mới / Web wrapper)',
-          package_full_name: 'Microsoft.OutlookForWindows_1.2024.1107.100_x64__8wekyb3d8bbwe',
-          is_removable: true,
-          is_recommended: false,
-        },
-        {
-          name: 'Microsoft.YourPhone',
-          display_name: 'Liên kết điện thoại (Phone Link)',
-          package_full_name: 'Microsoft.YourPhone_1.24092.122.0_x64__8wekyb3d8bbwe',
-          is_removable: true,
-          is_recommended: false,
-        },
-      ];
-      setPackages(mockList);
-      setSelectedNames(new Set(mockList.filter((p) => p.is_recommended).map((p) => p.name)));
+      const recommended = new Set(
+        BROWSER_MOCK_PACKAGES.filter((p) => p.is_recommended).map((p) => p.name)
+      );
+      onUpdateCache(BROWSER_MOCK_PACKAGES, recommended);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onUpdateCache]);
 
+  // Only auto-scan on the first open when session cache is empty
   useEffect(() => {
+    if (cachedPackages !== null) return;
     queueMicrotask(() => {
-      loadPackages();
+      scanPackages();
     });
-  }, [loadPackages]);
+  }, [cachedPackages, scanPackages]);
 
   const filteredPackages = useMemo(() => {
     if (!searchQuery.trim()) return packages;
@@ -113,28 +131,26 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({ dryRun, la
   }, [packages, searchQuery]);
 
   const handleToggle = (name: string) => {
-    setSelectedNames((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) {
-        next.delete(name);
-      } else {
-        next.add(name);
-      }
-      return next;
-    });
+    const next = new Set(selectedNames);
+    if (next.has(name)) {
+      next.delete(name);
+    } else {
+      next.add(name);
+    }
+    onChangeSelectedNames(next);
   };
 
   const handleSelectRecommended = () => {
     const recommended = packages.filter((p) => p.is_recommended).map((p) => p.name);
-    setSelectedNames(new Set(recommended));
+    onChangeSelectedNames(new Set(recommended));
   };
 
   const handleSelectAll = () => {
-    setSelectedNames(new Set(filteredPackages.map((p) => p.name)));
+    onChangeSelectedNames(new Set(filteredPackages.map((p) => p.name)));
   };
 
   const handleDeselectAll = () => {
-    setSelectedNames(new Set());
+    onChangeSelectedNames(new Set());
   };
 
   const handleExecuteRemoval = async () => {
@@ -154,16 +170,21 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({ dryRun, la
       setRemovalResult(
         dryRun
           ? lang === 'vi'
-            ? `[Thử nghiệm] Đã mô phỏng gỡ bỏ thành công ${count} ứng dụng UWP. Hệ thống hoàn toàn nguyên vẹn.`
-            : `[Dry-Run] Simulated removal of ${count} UWP apps. Your system is completely untouched.`
+            ? `[Thử nghiệm] Đã mô phỏng gỡ bỏ thành công ${count} ứng dụng cài sẵn. Hệ thống hoàn toàn nguyên vẹn.`
+            : `[Dry-Run] Simulated removal of ${count} pre-installed apps. Your system is completely untouched.`
           : lang === 'vi'
-            ? `Đã gỡ bỏ thành công ${count} ứng dụng UWP đã chọn qua 2 lớp.`
-            : `Successfully uninstalled ${count} selected UWP packages.`
+            ? `Đã gỡ bỏ thành công ${count} ứng dụng cài sẵn đã chọn.`
+            : `Successfully uninstalled ${count} selected pre-installed apps.`
       );
 
       if (!dryRun) {
-        setPackages((prev) => prev.filter((p) => !selectedNames.has(p.name)));
-        setSelectedNames(new Set());
+        try {
+          const fresh = await invoke<AppxPackageInfo[]>('scan_installed_appx');
+          onUpdateCache(fresh, new Set());
+        } catch {
+          const remaining = packages.filter((p) => !selectedNames.has(p.name));
+          onUpdateCache(remaining, new Set());
+        }
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -176,46 +197,48 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({ dryRun, la
   return (
     <div className="space-y-5">
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-white/6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 border-b border-white/7">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/8 flex items-center justify-center shrink-0">
-            <Package className="w-4 h-4 text-sky-400" />
+          <div className="w-8 h-8 rounded-lg bg-white/4 border border-white/8 flex items-center justify-center shrink-0 text-zinc-400">
+            <Package className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-white tracking-tight">
-                {lang === 'vi' ? 'Chọn lọc gói ứng dụng AppX' : 'Detailed AppX Package Selector'}
+                {lang === 'vi' ? 'Gỡ ứng dụng cài sẵn' : 'Pre-installed Apps'}
               </h2>
-              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-white/5 text-slate-300 font-mono border border-white/8">
+              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-white/5 text-zinc-300 font-mono border border-white/8">
                 {selectedNames.size}/{packages.length}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5 line-clamp-1">
+            <p className="text-xs text-zinc-400 mt-0.5 line-clamp-1">
               {lang === 'vi'
-                ? 'Chọn riêng từng ứng dụng UWP cài sẵn muốn gỡ bỏ an toàn 2 lớp (User & Provisioned).'
-                : 'Select individual pre-installed UWP packages to safely uninstall across User and Provisioned layers.'}
+                ? 'Chọn và gỡ bỏ riêng lẻ các ứng dụng đi kèm Windows không cần thiết. Các thành phần cốt lõi luôn được khóa bảo vệ'
+                : 'Select and uninstall individual pre-installed Windows apps. Core system components are always locked and protected'}
             </p>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={loadPackages}
+          onClick={() => scanPackages()}
           disabled={loading || isRemoving}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/6 hover:bg-white/12 text-slate-200 hover:text-white border border-white/10 transition-all duration-150 active:scale-98 shrink-0 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/9 text-zinc-200 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-sky-400' : ''}`} />
+          <RefreshCw
+            className={`w-3.5 h-3.5 text-zinc-400 ${loading ? 'animate-spin text-white' : ''}`}
+          />
           <span>{lang === 'vi' ? 'Quét lại' : 'Rescan'}</span>
         </button>
       </div>
 
       {/* Hard Whitelist Protection Strip */}
-      <div className="px-4 py-2.5 rounded-xl bg-white/3 border border-white/6 flex items-center gap-2.5 text-xs text-slate-400">
-        <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+      <div className="px-4 py-2.5 rounded-xl bg-white/3 border border-white/7 flex items-center gap-2.5 text-xs text-zinc-400">
+        <ShieldCheck className="w-4 h-4 text-zinc-400 shrink-0" />
         <span>
           {lang === 'vi'
-            ? 'Bảo vệ Whitelist: Microsoft Store, Winget, Edge WebView2, UI.Xaml và các framework hệ thống được khóa an toàn và ẩn khỏi danh sách.'
-            : 'Whitelist Protected: Microsoft Store, Winget, Edge WebView2, UI.Xaml, and core system frameworks are locked and hidden.'}
+            ? 'Bảo vệ hệ thống: Microsoft Store, Winget, Edge WebView2, UI.Xaml và các thành phần lõi luôn được khóa an toàn và ẩn khỏi danh sách.'
+            : 'Core Protection: Microsoft Store, Winget, Edge WebView2, UI.Xaml, and core system frameworks are locked and hidden.'}
         </span>
       </div>
 
@@ -223,13 +246,13 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({ dryRun, la
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-56">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={lang === 'vi' ? 'Tìm gói ứng dụng...' : 'Search packages...'}
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white/4 backdrop-blur-md border border-white/8 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400/40 transition-colors"
+              placeholder={lang === 'vi' ? 'Tìm ứng dụng...' : 'Search apps...'}
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white/4 backdrop-blur-md border border-white/8 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-white/25 motion-interactive"
             />
           </div>
 
@@ -237,22 +260,22 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({ dryRun, la
             <button
               type="button"
               onClick={handleSelectRecommended}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/18 hover:bg-sky-500/25 text-sky-200 border border-sky-400/40 transition-all duration-150 active:scale-98"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/7 hover:bg-white/11 text-zinc-100 border border-white/12 cursor-pointer motion-interactive active:scale-98"
             >
-              <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+              <Sparkles className="w-3.5 h-3.5 text-zinc-400" />
               <span>{lang === 'vi' ? 'Khuyên gỡ' : 'Recommended'}</span>
             </button>
             <button
               type="button"
               onClick={handleSelectAll}
-              className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/8 hover:bg-white/14 text-white border border-white/14 transition-all duration-150 active:scale-98"
+              className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/9 text-zinc-200 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98"
             >
               {lang === 'vi' ? 'Chọn tất cả' : 'Select All'}
             </button>
             <button
               type="button"
               onClick={handleDeselectAll}
-              className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/8 hover:bg-white/14 text-white border border-white/14 transition-all duration-150 active:scale-98"
+              className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/9 text-zinc-200 hover:text-white border border-white/8 hover:border-white/14 cursor-pointer motion-interactive active:scale-98"
             >
               {lang === 'vi' ? 'Bỏ chọn hết' : 'Deselect All'}
             </button>
@@ -263,10 +286,10 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({ dryRun, la
           type="button"
           onClick={handleExecuteRemoval}
           disabled={selectedNames.size === 0 || isRemoving || loading}
-          className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-98 ${
+          className={`inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 px-4 py-2 rounded-xl text-xs font-semibold motion-interactive ${
             selectedNames.size === 0 || isRemoving || loading
-              ? 'bg-white/5 text-slate-500 border border-white/6 cursor-not-allowed'
-              : 'bg-linear-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_6px_20px_rgba(14,165,233,0.28)]'
+              ? 'bg-white/5 text-zinc-500 border border-white/7 cursor-not-allowed'
+              : 'bg-linear-to-b from-[#38BDF8] to-[#0284C7] hover:from-[#52C7FA] hover:to-[#0393DC] text-zinc-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_10px_rgba(2,132,199,0.22)] cursor-pointer active:scale-98'
           }`}
         >
           {isRemoving ? (
@@ -289,34 +312,34 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({ dryRun, la
 
       {/* Feedback Banners */}
       {removalResult && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-emerald-500/8 border border-emerald-500/20 text-emerald-300 text-xs flex items-center gap-2 animate-panel-slide-up">
           <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400" />
           <span>{removalResult}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-rose-500/8 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-2 animate-panel-slide-up">
           <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Full-Fluid Grid of UWP Apps */}
+      {/* Full-Fluid Grid of Pre-installed Apps */}
       {loading ? (
-        <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-400 rounded-2xl bg-white/3 border border-white/6">
-          <Loader2 className="w-6 h-6 text-sky-400 animate-spin" />
+        <div className="py-16 flex flex-col items-center justify-center gap-3 text-zinc-400 rounded-2xl bg-white/3 border border-white/7">
+          <Loader2 className="w-6 h-6 text-zinc-300 animate-spin" />
           <span className="text-xs">
             {lang === 'vi'
-              ? 'Đang quét danh sách ứng dụng UWP trên máy...'
-              : 'Scanning installed UWP packages...'}
+              ? 'Đang quét danh sách ứng dụng cài sẵn trên máy...'
+              : 'Scanning installed apps on this PC...'}
           </span>
         </div>
       ) : filteredPackages.length === 0 ? (
-        <div className="py-14 text-center rounded-2xl bg-white/3 border border-white/6 text-xs text-slate-400">
+        <div className="py-14 text-center rounded-2xl bg-white/3 border border-white/7 text-xs text-zinc-400">
           {lang === 'vi'
-            ? 'Không tìm thấy gói ứng dụng nào phù hợp.'
-            : 'No matching AppX packages found.'}
+            ? 'Không tìm thấy ứng dụng nào phù hợp.'
+            : 'No matching pre-installed apps found.'}
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-3">
@@ -326,67 +349,56 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({ dryRun, la
               <div
                 key={pkg.name}
                 onClick={() => handleToggle(pkg.name)}
-                className={`p-4 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col justify-between gap-3 select-none active:scale-98 ${
+                className={`group p-4 rounded-xl border motion-interactive cursor-pointer flex flex-col justify-between gap-3 select-none active:scale-98 ${
                   isSelected
-                    ? 'bg-white/6 hover:bg-white/8 border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
-                    : 'bg-white/3 hover:bg-white/5 border-white/6 hover:border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                    ? 'border-sky-500/35 bg-sky-500/5 hover:bg-sky-500/8 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                    : 'bg-white/3 hover:bg-white/5 border-white/7 hover:border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
-                    <div className="text-[13.5px] font-semibold text-slate-100 leading-snug truncate" title={pkg.display_name}>
+                    <div
+                      className="text-[13.5px] font-semibold text-zinc-100 leading-snug truncate"
+                      title={pkg.display_name}
+                    >
                       {pkg.display_name}
                     </div>
                     <p
-                      className="text-[11px] font-mono text-slate-500 truncate"
+                      className="text-[11px] font-mono text-zinc-500 truncate"
                       title={pkg.package_full_name}
                     >
                       {pkg.name}
                     </p>
                   </div>
 
-                  {/* iOS Toggle Switch */}
-                  <div className="shrink-0 pt-0.5" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={isSelected}
-                      onClick={() => handleToggle(pkg.name)}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full border transition-colors duration-200 focus:outline-none ${
-                        isSelected
-                          ? 'bg-sky-500/80 border-sky-400/30'
-                          : 'bg-white/10 border-white/8'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-all duration-200 ${
-                          isSelected
-                            ? 'translate-x-4.5 bg-white shadow-xs'
-                            : 'translate-x-0.5 bg-white/70'
-                        }`}
-                      />
-                    </button>
-                  </div>
+                  {/* Checkbox UI */}
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isSelected}
+                    aria-label={pkg.display_name}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggle(pkg.name);
+                    }}
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 cursor-pointer motion-interactive ${
+                      isSelected
+                        ? 'bg-sky-500 border-sky-400 text-white shadow-[0_0_10px_rgba(14,165,233,0.25)]'
+                        : 'border-white/20 bg-white/4 hover:border-white/35 group-hover:border-white/35'
+                    }`}
+                  >
+                    {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5] text-white" />}
+                  </button>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                        pkg.is_recommended ? 'bg-emerald-400' : 'bg-sky-400'
-                      }`}
-                    />
-                    <span>
-                      {pkg.is_recommended
-                        ? lang === 'vi'
-                          ? 'Khuyên gỡ'
-                          : 'Recommended'
-                        : lang === 'vi'
-                          ? 'Tùy chọn'
-                          : 'Optional'}
-                    </span>
+                {pkg.is_recommended && (
+                  <div className="flex items-center justify-between pt-2 border-t border-white/6">
+                    <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+                      <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-zinc-200" />
+                      <span>{lang === 'vi' ? 'Khuyên gỡ' : 'Recommended'}</span>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             );
           })}
