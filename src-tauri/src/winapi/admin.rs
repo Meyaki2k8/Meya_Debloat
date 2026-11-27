@@ -142,7 +142,7 @@ pub fn elevate_self() -> Result<(), String> {
                 std::process::exit(0);
             } else {
                 return Err(format!(
-                    "Yêu cầu nâng quyền Administrator bị từ chối hoặc thất bại (Mã lỗi: {}).",
+                    "Yêu cầu nâng quyền Administrator bị từ chối hoặc thất bại (Mã lỗi: {})",
                     res
                 ));
             }

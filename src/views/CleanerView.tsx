@@ -170,11 +170,11 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
           files_cleaned: 3200,
           failed_count: 14,
           message_vi: dryRun
-            ? `[Chế độ thử] Mô phỏng giải phóng ${formatSize(totalSelectedBytes)}. Không có tệp nào bị xóa.`
-            : `Đã dọn dẹp ${formatSize(totalSelectedBytes)}, bỏ qua 14 tệp đang được mở.`,
+            ? `[Chế độ thử] Mô phỏng giải phóng ${formatSize(totalSelectedBytes)}. Không có tệp nào bị xóa`
+            : `Đã dọn dẹp ${formatSize(totalSelectedBytes)}, bỏ qua 14 tệp đang được mở`,
           message_en: dryRun
-            ? `[Dry-Run] Simulated freeing ${formatSize(totalSelectedBytes)}. No files removed.`
-            : `Cleaned ${formatSize(totalSelectedBytes)}, skipped 14 locked files.`,
+            ? `[Dry-Run] Simulated freeing ${formatSize(totalSelectedBytes)}. No files removed`
+            : `Cleaned ${formatSize(totalSelectedBytes)}, skipped 14 locked files`,
         });
         setIsCleaning(false);
       }, 1000);
@@ -284,8 +284,8 @@ export const CleanerView: React.FC<CleanerViewProps> = ({ dryRun, lang }) => {
             {lastCleanResult.failed_count > 0 && (
               <p className="text-[11px] text-zinc-400">
                 {lang === 'vi'
-                  ? `Đã bỏ qua ${lastCleanResult.failed_count} tệp do đang được ứng dụng hoặc Windows sử dụng an toàn.`
-                  : `Skipped ${lastCleanResult.failed_count} files currently locked by running processes.`}
+                  ? `Đã bỏ qua ${lastCleanResult.failed_count} tệp do đang được ứng dụng hoặc Windows sử dụng an toàn`
+                  : `Skipped ${lastCleanResult.failed_count} files currently locked by running processes`}
               </p>
             )}
           </div>

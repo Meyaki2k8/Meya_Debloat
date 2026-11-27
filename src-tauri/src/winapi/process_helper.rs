@@ -86,7 +86,7 @@ pub fn run_command_with_timeout(
                     let _ = stdout_handle.join();
                     let _ = stderr_handle.join();
                     let warn_msg = format!(
-                        "Tiến trình '{}' vượt quá thời gian chờ (timeout {}s), đã bị hủy cưỡng bức.",
+                        "Tiến trình '{}' vượt quá thời gian chờ (timeout {}s), đã bị hủy cưỡng bức",
                         program,
                         timeout.as_secs()
                     );

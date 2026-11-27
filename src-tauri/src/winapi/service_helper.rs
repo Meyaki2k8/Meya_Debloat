@@ -100,7 +100,7 @@ mod scm {
 
         if bytes_needed == 0 {
             return Err(format!(
-                "Dữ liệu cấu hình dịch vụ '{}' không hợp lệ.",
+                "Dữ liệu cấu hình dịch vụ '{}' không hợp lệ",
                 service_name
             ));
         }
@@ -162,7 +162,7 @@ mod scm {
         while status.dwCurrentState == SERVICE_STOP_PENDING {
             if Instant::now() >= deadline {
                 return Err(format!(
-                    "Dịch vụ '{}' đang dừng quá thời gian chờ.",
+                    "Dịch vụ '{}' đang dừng quá thời gian chờ",
                     service_name
                 ));
             }
@@ -192,13 +192,13 @@ mod scm {
             }
             if status.dwCurrentState == SERVICE_STOPPED {
                 return Err(format!(
-                    "Dịch vụ '{}' đã dừng ngay sau khi gửi lệnh khởi chạy.",
+                    "Dịch vụ '{}' đã dừng ngay sau khi gửi lệnh khởi chạy",
                     service_name
                 ));
             }
             if Instant::now() >= deadline {
                 return Err(format!(
-                    "Hết thời gian chờ dịch vụ '{}' chuyển sang trạng thái Running.",
+                    "Hết thời gian chờ dịch vụ '{}' chuyển sang trạng thái Running",
                     service_name
                 ));
             }
@@ -299,7 +299,7 @@ pub fn query_service_start_type_scm(service_name: &str) -> Result<u32, String> {
     #[cfg(not(windows))]
     {
         let _ = service_name;
-        Err("WinAPI SCM chỉ hỗ trợ trên Windows.".to_string())
+        Err("WinAPI SCM chỉ hỗ trợ trên Windows".to_string())
     }
 }
 
@@ -313,7 +313,7 @@ pub fn set_service_start_type_scm(service_name: &str, start_type: u32) -> Result
     #[cfg(not(windows))]
     {
         let _ = (service_name, start_type);
-        Err("WinAPI SCM chỉ hỗ trợ trên Windows.".to_string())
+        Err("WinAPI SCM chỉ hỗ trợ trên Windows".to_string())
     }
 }
 
@@ -327,7 +327,7 @@ pub fn start_service_scm(service_name: &str, timeout: Duration) -> Result<(), St
     #[cfg(not(windows))]
     {
         let _ = (service_name, timeout);
-        Err("WinAPI SCM chỉ hỗ trợ trên Windows.".to_string())
+        Err("WinAPI SCM chỉ hỗ trợ trên Windows".to_string())
     }
 }
 
@@ -345,6 +345,6 @@ pub fn ensure_service_manual_and_start(
     #[cfg(not(windows))]
     {
         let _ = (service_name, timeout);
-        Err("WinAPI SCM chỉ hỗ trợ trên Windows.".to_string())
+        Err("WinAPI SCM chỉ hỗ trợ trên Windows".to_string())
     }
 }

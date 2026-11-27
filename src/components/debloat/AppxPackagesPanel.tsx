@@ -172,11 +172,11 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({
       setRemovalResult(
         dryRun
           ? lang === 'vi'
-            ? `[Thử nghiệm] Đã mô phỏng gỡ bỏ thành công ${count} ứng dụng cài sẵn. Hệ thống hoàn toàn nguyên vẹn.`
-            : `[Dry-Run] Simulated removal of ${count} pre-installed apps. Your system is completely untouched.`
+            ? `[Thử nghiệm] Đã mô phỏng gỡ bỏ thành công ${count} ứng dụng cài sẵn. Hệ thống hoàn toàn nguyên vẹn`
+            : `[Dry-Run] Simulated removal of ${count} pre-installed apps. Your system is completely untouched`
           : lang === 'vi'
-            ? `Đã gỡ bỏ thành công ${count} ứng dụng cài sẵn đã chọn.`
-            : `Successfully uninstalled ${count} selected pre-installed apps.`
+            ? `Đã gỡ bỏ thành công ${count} ứng dụng cài sẵn đã chọn`
+            : `Successfully uninstalled ${count} selected pre-installed apps`
       );
 
       if (!dryRun) {
@@ -357,8 +357,8 @@ export const AppxPackagesPanel: React.FC<AppxPackagesPanelProps> = ({
       ) : filteredPackages.length === 0 ? (
         <div className="py-14 text-center rounded-2xl bg-white/3 border border-white/7 text-xs text-zinc-400">
           {lang === 'vi'
-            ? 'Không tìm thấy ứng dụng nào phù hợp.'
-            : 'No matching pre-installed apps found.'}
+            ? 'Không tìm thấy ứng dụng nào phù hợp'
+            : 'No matching pre-installed apps found'}
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-3">

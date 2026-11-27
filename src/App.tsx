@@ -892,9 +892,8 @@ export function App() {
           dry_run: effectiveDryRun,
           total_items_processed: effectiveSelectedIds.size,
           backup_file_created: null,
-          restore_point_created: false,
-          message_vi: `[Chế độ thử] Đã giả lập tối ưu thành công ${effectiveSelectedIds.size} mục. Hệ thống hoàn toàn nguyên vẹn.`,
-          message_en: `[Dry-Run] Successfully simulated ${effectiveSelectedIds.size} tweaks. System is completely untouched.`,
+          message_vi: `[Chế độ thử] Đã giả lập tối ưu thành công ${effectiveSelectedIds.size} mục. Hệ thống hoàn toàn nguyên vẹn`,
+          message_en: `[Dry-Run] Successfully simulated ${effectiveSelectedIds.size} tweaks. System is completely untouched`,
         });
       }, 1500);
     }
@@ -1175,8 +1174,8 @@ export function App() {
                     ) : (
                       <div className="p-10 text-center rounded-2xl bg-white/3 border border-white/7 text-xs text-zinc-400">
                         {lang === 'vi'
-                          ? 'Không tìm thấy tính năng nào phù hợp với từ khóa tìm kiếm.'
-                          : 'No optimization tweaks match your search query.'}
+                          ? 'Không tìm thấy tính năng nào phù hợp với từ khóa tìm kiếm'
+                          : 'No optimization tweaks match your search query'}
                       </div>
                     )}
                   </div>

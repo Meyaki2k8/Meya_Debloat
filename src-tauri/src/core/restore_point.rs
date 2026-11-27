@@ -201,7 +201,7 @@ mod native {
     pub fn create_restore_point_srclient(description: &str) -> Result<i64, String> {
         let lib = load_srclient_dll()?;
         let proc = unsafe { GetProcAddress(lib.0, s!("SRSetRestorePointW")) }.ok_or_else(|| {
-            "Không tìm thấy hàm SRSetRestorePointW trong srclient.dll.".to_string()
+            "Không tìm thấy hàm SRSetRestorePointW trong srclient.dll".to_string()
         })?;
 
         let sr_set_restore_point: SrSetRestorePointWFn = unsafe { std::mem::transmute(proc) };
@@ -223,12 +223,12 @@ mod native {
             };
             let os_err = std::io::Error::from_raw_os_error(err_code as i32);
             let detail = if err_code == ERROR_SERVICE_DISABLED.0 {
-                "Dịch vụ hoặc System Protection đang bị tắt trên ổ C: (ERROR_SERVICE_DISABLED)."
+                "Dịch vụ hoặc System Protection đang bị tắt trên ổ C: (ERROR_SERVICE_DISABLED)"
                     .to_string()
             } else if err_code == ERROR_ACCESS_DENIED.0 {
-                "Thiếu quyền Quản trị viên để tạo điểm khôi phục (ERROR_ACCESS_DENIED).".to_string()
+                "Thiếu quyền Quản trị viên để tạo điểm khôi phục (ERROR_ACCESS_DENIED)".to_string()
             } else if err_code == ERROR_DISK_FULL.0 {
-                "Ổ đĩa hệ thống không đủ dung lượng trống để tạo điểm khôi phục (ERROR_DISK_FULL)."
+                "Ổ đĩa hệ thống không đủ dung lượng trống để tạo điểm khôi phục (ERROR_DISK_FULL)"
                     .to_string()
             } else {
                 format!("Mã lỗi Win32 {}: {}", err_code, os_err)
@@ -430,7 +430,7 @@ mod native {
         .map_err(|e| format!("Không thể mở lớp WMI SystemRestore: {}", e))?;
 
         let class_obj = class_obj
-            .ok_or_else(|| "Lớp WMI SystemRestore trả về rỗng.".to_string())?;
+            .ok_or_else(|| "Lớp WMI SystemRestore trả về rỗng".to_string())?;
 
         let mut in_sig: Option<IWbemClassObject> = None;
         unsafe {
@@ -439,7 +439,7 @@ mod native {
         .map_err(|e| format!("Không thể đọc định nghĩa hàm SystemRestore.Enable: {}", e))?;
 
         let in_sig = in_sig
-            .ok_or_else(|| "Chữ ký đầu vào SystemRestore.Enable không tồn tại.".to_string())?;
+            .ok_or_else(|| "Chữ ký đầu vào SystemRestore.Enable không tồn tại".to_string())?;
 
         let in_params = unsafe { in_sig.SpawnInstance(0) }
             .map_err(|e| format!("Không thể tạo tham số WMI cho Enable: {}", e))?;
@@ -591,11 +591,11 @@ mod native {
     use super::RestorePointEntry;
 
     pub fn create_restore_point_srclient(_description: &str) -> Result<i64, String> {
-        Err("Tính năng System Restore chỉ hỗ trợ trên Windows.".to_string())
+        Err("Tính năng System Restore chỉ hỗ trợ trên Windows".to_string())
     }
 
     pub fn enable_system_protection_wmi(_drive: &str) -> Result<(), String> {
-        Err("Tính năng System Restore chỉ hỗ trợ trên Windows.".to_string())
+        Err("Tính năng System Restore chỉ hỗ trợ trên Windows".to_string())
     }
 
     pub fn list_restore_points_wmi() -> Result<Vec<RestorePointEntry>, String> {
@@ -708,18 +708,18 @@ pub fn check_restore_point_status_sync() -> RestorePointStatus {
 
     let (summary_vi, summary_en) = if !rstrui_exists || !srclient_exists {
         (
-            "Tính năng Khôi phục không hoạt động trên phiên bản Windows này do thiếu thành phần hệ thống.".to_string(),
-            "System Restore is unavailable on this Windows build due to missing system components.".to_string(),
+            "Tính năng Khôi phục không hoạt động trên phiên bản Windows này do thiếu thành phần hệ thống".to_string(),
+            "System Restore is unavailable on this Windows build due to missing system components".to_string(),
         )
     } else if policy_blocked || vss_disabled || swprv_disabled || !system_protection_enabled {
         (
-            "Tính năng Điểm khôi phục Windows hiện đang bị tắt hoặc bị chặn bởi chính sách/dịch vụ.".to_string(),
-            "Windows System Restore is currently disabled or blocked by policy/services.".to_string(),
+            "Tính năng Điểm khôi phục Windows hiện đang bị tắt hoặc bị chặn bởi chính sách/dịch vụ".to_string(),
+            "Windows System Restore is currently disabled or blocked by policy/services".to_string(),
         )
     } else {
         (
-            "Windows System Restore đang hoạt động bình thường và sẵn sàng bảo vệ ổ đĩa C:.".to_string(),
-            "Windows System Restore is healthy and actively protecting drive C:.".to_string(),
+            "Windows System Restore đang hoạt động bình thường và sẵn sàng bảo vệ ổ đĩa C:".to_string(),
+            "Windows System Restore is healthy and actively protecting drive C:".to_string(),
         )
     };
 
@@ -744,7 +744,7 @@ pub fn check_restore_point_status_sync() -> RestorePointStatus {
 pub fn fix_restore_point_issues_sync() -> Result<FixRestoreResult, String> {
     if !is_process_elevated() {
         return Err(
-            "Cần chạy ứng dụng dưới quyền Quản trị viên (Administrator) để sửa lỗi và kích hoạt Khôi phục hệ thống."
+            "Cần chạy ứng dụng dưới quyền Quản trị viên (Administrator) để sửa lỗi và kích hoạt Khôi phục hệ thống"
                 .to_string(),
         );
     }
@@ -789,8 +789,8 @@ pub fn fix_restore_point_issues_sync() -> Result<FixRestoreResult, String> {
             success: false,
             rstrui_missing: true,
             status,
-            message_vi: "Tính năng Khôi phục không hoạt động trên phiên bản Windows này do thiếu thành phần hệ thống.".to_string(),
-            message_en: "System Restore is unavailable on this Windows build due to missing system components.".to_string(),
+            message_vi: "Tính năng Khôi phục không hoạt động trên phiên bản Windows này do thiếu thành phần hệ thống".to_string(),
+            message_en: "System Restore is unavailable on this Windows build due to missing system components".to_string(),
         });
     }
 
@@ -825,8 +825,8 @@ pub fn fix_restore_point_issues_sync() -> Result<FixRestoreResult, String> {
         success: true,
         rstrui_missing: false,
         status,
-        message_vi: "Đã mở khóa chính sách, khôi phục dịch vụ VSS/swprv và bật System Protection trên ổ C: thành công.".to_string(),
-        message_en: "Policies unlocked, VSS/swprv services restored, and System Protection enabled on drive C:.".to_string(),
+        message_vi: "Đã mở khóa chính sách, khôi phục dịch vụ VSS/swprv và bật System Protection trên ổ C: thành công".to_string(),
+        message_en: "Policies unlocked, VSS/swprv services restored, and System Protection enabled on drive C:".to_string(),
     })
 }
 
@@ -852,14 +852,14 @@ pub fn list_restore_points_sync() -> Result<Vec<RestorePointEntry>, String> {
 pub fn create_restore_point_manual_sync(description: String) -> Result<String, String> {
     if !is_process_elevated() {
         return Err(
-            "Cần chạy ứng dụng dưới quyền Quản trị viên (Administrator) để tạo điểm khôi phục hệ thống."
+            "Cần chạy ứng dụng dưới quyền Quản trị viên (Administrator) để tạo điểm khôi phục hệ thống"
                 .to_string(),
         );
     }
 
     if !get_rstrui_path().exists() || !get_srclient_path().exists() {
         return Err(
-            "Tính năng Khôi phục không hoạt động trên phiên bản Windows này do thiếu thành phần hệ thống."
+            "Tính năng Khôi phục không hoạt động trên phiên bản Windows này do thiếu thành phần hệ thống"
                 .to_string(),
         );
     }
@@ -900,7 +900,7 @@ pub fn open_system_restore_ui_sync() -> Result<(), String> {
     let rstrui_path = get_rstrui_path();
     if !rstrui_path.exists() {
         return Err(
-            "Không tìm thấy tệp rstrui.exe (bản Windows Custom có thể đã cắt bỏ công cụ Khôi phục hệ thống)."
+            "Không tìm thấy tệp rstrui.exe (bản Windows Custom có thể đã cắt bỏ công cụ Khôi phục hệ thống)"
                 .to_string(),
         );
     }

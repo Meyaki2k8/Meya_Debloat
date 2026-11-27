@@ -815,23 +815,23 @@ pub fn clean_selected_categories(category_ids: &[String], dry_run: bool) -> Clea
         failed_count: total_failed,
         message_vi: if dry_run {
             format!(
-                "Mô phỏng hoàn tất! Dự kiến giải phóng {:.2} MB ({} tệp tin). Không có tệp nào bị xóa thật.",
+                "Mô phỏng hoàn tất! Dự kiến giải phóng {:.2} MB ({} tệp tin). Không có tệp nào bị xóa thật",
                 mb_freed, total_files
             )
         } else {
             format!(
-                "Dọn dẹp thành công! Đã giải phóng {:.2} MB ({} tệp tin rác). Đã tự động bỏ qua {} tệp đang mở.",
+                "Dọn dẹp thành công! Đã giải phóng {:.2} MB ({} tệp tin rác). Đã tự động bỏ qua {} tệp đang mở",
                 mb_freed, total_files, total_failed
             )
         },
         message_en: if dry_run {
             format!(
-                "Simulation complete! Estimated to free {:.2} MB ({} files). No files were deleted.",
+                "Simulation complete! Estimated to free {:.2} MB ({} files). No files were deleted",
                 mb_freed, total_files
             )
         } else {
             format!(
-                "Cleanup succeeded! Freed {:.2} MB ({} junk files). Safely skipped {} files currently in use.",
+                "Cleanup succeeded! Freed {:.2} MB ({} junk files). Safely skipped {} files currently in use",
                 mb_freed, total_files, total_failed
             )
         },

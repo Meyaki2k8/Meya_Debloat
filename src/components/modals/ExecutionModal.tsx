@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, ShieldCheck, AlertCircle, Loader2, Info } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
 import type { ProgressUpdate, ExecutionResult, Language } from '../../types';
 
 interface ExecutionModalProps {
@@ -92,31 +92,6 @@ export const ExecutionModal: React.FC<ExecutionModalProps> = ({
           <p className="text-sm text-zinc-300 min-h-12 flex items-center justify-center px-4 leading-relaxed">
             {getStepText()}
           </p>
-
-          {/* Windows Restore Point status */}
-          {result && !result.dry_run && (
-            <div className="w-full text-left p-3.5 rounded-xl bg-white/4 border border-white/8 text-xs">
-              {result.restore_point_created ? (
-                <div className="flex items-center gap-2 text-emerald-400 font-medium">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>
-                    {lang === 'vi'
-                      ? 'Điểm khôi phục Windows (Restore Point) đã được tạo thành công.'
-                      : 'Windows System Restore Point was successfully created.'}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-amber-300 font-medium">
-                  <Info className="w-4 h-4 shrink-0" />
-                  <span>
-                    {lang === 'vi'
-                      ? 'Điểm khôi phục Windows chưa được tạo. Bạn có thể kiểm tra tại mục Khôi phục.'
-                      : 'Windows Restore Point was skipped. You can review or create one in the Restore tab.'}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Action Button */}
           {isCompleted && (

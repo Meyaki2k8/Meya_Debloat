@@ -12,7 +12,7 @@ pub fn restart_explorer(dry_run: bool) -> Result<String, String> {
     );
 
     if dry_run {
-        return Ok("[Dry-Run] Đã giả lập lệnh khởi động lại Windows Explorer. Hệ thống nguyên vẹn.".to_string());
+        return Ok("[Dry-Run] Đã giả lập lệnh khởi động lại Windows Explorer. Hệ thống nguyên vẹn".to_string());
     }
 
     // Dừng tiến trình explorer.exe
@@ -21,7 +21,7 @@ pub fn restart_explorer(dry_run: bool) -> Result<String, String> {
     // Khởi động lại explorer.exe qua cmd start ngầm
     let _ = run_command_with_timeout("cmd", &["/c", "start", "explorer.exe"], Duration::from_secs(5));
 
-    Ok("Đã khởi động lại Windows Explorer thành công. Thanh Taskbar và giao diện đã được làm mới.".to_string())
+    Ok("Đã khởi động lại Windows Explorer thành công. Thanh Taskbar và giao diện đã được làm mới".to_string())
 }
 
 /// 2. Làm mới bộ nhớ đệm Microsoft Store (wsreset.exe có timeout)
@@ -32,16 +32,16 @@ pub fn reset_store_cache(dry_run: bool) -> Result<String, String> {
     );
 
     if dry_run {
-        return Ok("[Dry-Run] Đã giả lập làm mới bộ nhớ đệm Microsoft Store. Không can thiệp thật.".to_string());
+        return Ok("[Dry-Run] Đã giả lập làm mới bộ nhớ đệm Microsoft Store. Không can thiệp thật".to_string());
     }
 
     // Chạy wsreset với timeout 15s để không bị treo
     match run_command_with_timeout("wsreset.exe", &[], Duration::from_secs(15)) {
-        Ok(_) => Ok("Đã làm mới bộ nhớ đệm Microsoft Store thành công.".to_string()),
+        Ok(_) => Ok("Đã làm mới bộ nhớ đệm Microsoft Store thành công".to_string()),
         Err(e) => {
             // Ngay cả khi wsreset vượt timeout nhẹ, cache thường vẫn được xóa
             log_entry("WARN", &format!("Lệnh wsreset kết thúc: {}", e));
-            Ok("Đã gửi lệnh làm mới bộ nhớ đệm Microsoft Store tới Windows.".to_string())
+            Ok("Đã gửi lệnh làm mới bộ nhớ đệm Microsoft Store tới Windows".to_string())
         }
     }
 }
@@ -61,9 +61,9 @@ pub fn restore_windows_ai_service(dry_run: bool) -> Result<String, String> {
     }
 
     if dry_run {
-        Ok("[Dry-Run] Đã giả lập khôi phục dịch vụ Windows AI về chế độ Thủ công (Manual).".to_string())
+        Ok("[Dry-Run] Đã giả lập khôi phục dịch vụ Windows AI về chế độ Thủ công (Manual)".to_string())
     } else {
-        Ok("Khôi phục mặc định dịch vụ nền Windows AI về chế độ Thủ công (Manual) thành công.".to_string())
+        Ok("Khôi phục mặc định dịch vụ nền Windows AI về chế độ Thủ công (Manual) thành công".to_string())
     }
 }
 

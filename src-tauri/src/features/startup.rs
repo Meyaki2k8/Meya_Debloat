@@ -628,7 +628,7 @@ pub fn set_startup_item_enabled(id: &str, enable: bool, dry_run: bool) -> Result
         if let Ok(current_state) = task_key.get_value::<u32, _>("State") {
             if parse_uwp_startup_state(current_state).is_none() {
                 return Err(format!(
-                    "UWP Startup Task '{}' đang bị khóa bởi chính sách hệ thống (State={}).",
+                    "UWP Startup Task '{}' đang bị khóa bởi chính sách hệ thống (State={})",
                     id, current_state
                 ));
             }

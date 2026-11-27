@@ -1056,7 +1056,7 @@ pub fn rollback_backup_by_id(backup_id: Option<String>, dry_run: bool) -> Result
             .find(|b| b.backup_id == id)
             .ok_or_else(|| format!("Không tìm thấy bản sao lưu với ID: {}", id))?,
         None => get_latest_backup()
-            .ok_or_else(|| "Không tìm thấy bản sao lưu nào để hoàn tác.".to_string())?,
+            .ok_or_else(|| "Không tìm thấy bản sao lưu nào để hoàn tác".to_string())?,
     };
 
     let count_reg = backup.registry_entries.len();
@@ -1065,7 +1065,7 @@ pub fn rollback_backup_by_id(backup_id: Option<String>, dry_run: bool) -> Result
 
     if dry_run {
         let msg = format!(
-            "[DRY-RUN] Giả lập hoàn tác bản sao lưu ID {}: khôi phục {} khóa Registry, {} dịch vụ, {} tác vụ định kỳ.",
+            "[DRY-RUN] Giả lập hoàn tác bản sao lưu ID {}: khôi phục {} khóa Registry, {} dịch vụ, {} tác vụ định kỳ",
             backup.backup_id, count_reg, count_svc, count_tasks
         );
         log_entry("DRY_RUN", &msg);
@@ -1106,7 +1106,7 @@ pub fn rollback_backup_by_id(backup_id: Option<String>, dry_run: bool) -> Result
     }
 
     let success_msg = format!(
-        "Hoàn tất khôi phục từ bản sao lưu {} (Đã hoàn nguyên {} khóa Registry, {} dịch vụ, {} tác vụ định kỳ).",
+        "Hoàn tất khôi phục từ bản sao lưu {} (Đã hoàn nguyên {} khóa Registry, {} dịch vụ, {} tác vụ định kỳ)",
         backup.backup_id, count_reg, count_svc, count_tasks
     );
     log_entry("INFO", &success_msg);

@@ -396,7 +396,7 @@ fn run_winget_command(args: &[&str], timeout: Duration) -> Result<ProcessOutput,
         }
     }
     Err(last_err.unwrap_or_else(|| {
-        "Không tìm thấy tệp thực thi winget.exe trên hệ thống.".to_string()
+        "Không tìm thấy tệp thực thi winget.exe trên hệ thống".to_string()
     }))
 }
 
@@ -975,7 +975,7 @@ fn split_windows_args(input: &str) -> Result<Vec<String>, String> {
     }
 
     if in_quotes {
-        return Err("Chuỗi đối số gỡ cài đặt có dấu ngoặc kép chưa đóng.".to_string());
+        return Err("Chuỗi đối số gỡ cài đặt có dấu ngoặc kép chưa đóng".to_string());
     }
 
     if has_token {
@@ -1066,13 +1066,13 @@ fn normalize_msiexec_uninstall_args(args: Vec<String>) -> Vec<String> {
 pub fn parse_uninstall_command(uninstall_string: &str) -> Result<ParsedUninstallCommand, String> {
     let trimmed = uninstall_string.trim();
     if trimmed.is_empty() {
-        return Err("Chuỗi lệnh gỡ cài đặt trống.".to_string());
+        return Err("Chuỗi lệnh gỡ cài đặt trống".to_string());
     }
 
     let expanded = expand_windows_env_vars(trimmed);
     let (raw_program, raw_rest) = if let Some(after_open) = expanded.strip_prefix('"') {
         let Some(close_idx) = after_open.find('"') else {
-            return Err("Chuỗi lệnh gỡ cài đặt có dấu ngoặc kép không hợp lệ.".to_string());
+            return Err("Chuỗi lệnh gỡ cài đặt có dấu ngoặc kép không hợp lệ".to_string());
         };
         let prog = after_open[..close_idx].trim().to_string();
         let rest = after_open[close_idx + 1..].trim_start().to_string();
@@ -1089,7 +1089,7 @@ pub fn parse_uninstall_command(uninstall_string: &str) -> Result<ParsedUninstall
     };
 
     if raw_program.is_empty() {
-        return Err("Không xác định được tệp thực thi trình gỡ cài đặt.".to_string());
+        return Err("Không xác định được tệp thực thi trình gỡ cài đặt".to_string());
     }
 
     if is_forbidden_shell_or_script(&raw_program) {
@@ -1145,7 +1145,7 @@ pub fn uninstall_win32_app(uninstall_string: String) -> Result<String, String> {
         .spawn()
         .map_err(|e| {
             if e.raw_os_error() == Some(740) {
-                "Trình gỡ cài đặt yêu cầu quyền Quản trị viên (Administrator). Vui lòng nâng quyền ứng dụng rồi thử lại."
+                "Trình gỡ cài đặt yêu cầu quyền Quản trị viên (Administrator). Vui lòng nâng quyền ứng dụng rồi thử lại"
                     .to_string()
             } else {
                 format!(

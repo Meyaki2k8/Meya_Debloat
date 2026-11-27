@@ -116,9 +116,9 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
         system_protection_enabled: true,
         is_healthy: true,
         summary_vi:
-          'Windows System Restore đang hoạt động bình thường và sẵn sàng bảo vệ ổ đĩa C:.',
+          'Windows System Restore đang hoạt động bình thường và sẵn sàng bảo vệ ổ đĩa C:',
         summary_en:
-          'Windows System Restore is healthy and actively protecting drive C:.',
+          'Windows System Restore is healthy and actively protecting drive C:',
       });
       setIsUnavailable(false);
       setRestorePoints([
@@ -147,7 +147,7 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
       message:
         lang === 'vi'
           ? msg
-          : `Successfully created restore point: '${targetName}'.`,
+          : `Successfully created restore point: '${targetName}'`,
     });
     setDescriptionInput('');
     await loadRestoreData();
@@ -270,8 +270,8 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
             <AlertCircle className="w-4 h-4 text-zinc-400 shrink-0" />
             <span>
               {lang === 'vi'
-                ? 'Tính năng Khôi phục không hoạt động trên phiên bản Windows này do thiếu thành phần hệ thống.'
-                : 'System Restore is unavailable on this Windows build due to missing system components.'}
+                ? 'Tính năng Khôi phục không hoạt động trên phiên bản Windows này do thiếu thành phần hệ thống'
+                : 'System Restore is unavailable on this Windows build due to missing system components'}
             </span>
           </div>
         )}
@@ -362,8 +362,8 @@ export const RestoreView: React.FC<RestoreViewProps> = ({
           {restorePoints.length === 0 ? (
             <div className="p-8 text-center rounded-xl bg-white/3 border border-white/7 text-xs text-zinc-400">
               {lang === 'vi'
-                ? 'Chưa có điểm khôi phục nào trên máy (hoặc cần quyền Quản trị viên để đọc).'
-                : 'No restore points found yet (or Administrator rights required to read).'}
+                ? 'Chưa có điểm khôi phục nào trên máy (hoặc cần quyền Quản trị viên để đọc)'
+                : 'No restore points found yet (or Administrator rights required to read)'}
             </div>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-3">

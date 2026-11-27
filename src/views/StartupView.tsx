@@ -91,11 +91,11 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
       setStatusMessage(
         dryRun
           ? lang === 'vi'
-            ? `[Chế độ thử] Đã giả lập chuyển '${item.name}' sang ${nextState ? 'bật' : 'tắt'}.`
-            : `[Dry-Run] Simulated setting '${item.name}' to ${nextState ? 'Enabled' : 'Disabled'}.`
+            ? `[Chế độ thử] Đã giả lập chuyển '${item.name}' sang ${nextState ? 'bật' : 'tắt'}`
+            : `[Dry-Run] Simulated setting '${item.name}' to ${nextState ? 'Enabled' : 'Disabled'}`
           : lang === 'vi'
-            ? `Đã cập nhật '${item.name}' sang ${nextState ? 'bật' : 'tắt'} thành công.`
-            : `Successfully updated '${item.name}' to ${nextState ? 'Enabled' : 'Disabled'}.`
+            ? `Đã cập nhật '${item.name}' sang ${nextState ? 'bật' : 'tắt'} thành công`
+            : `Successfully updated '${item.name}' to ${nextState ? 'Enabled' : 'Disabled'}`
       );
     } catch (err) {
       console.error('Toggle startup item error:', err);
@@ -209,8 +209,8 @@ export const StartupView: React.FC<StartupViewProps> = ({ dryRun, lang }) => {
       {filteredItems.length === 0 ? (
         <div className="p-8 text-center bg-white/3 rounded-2xl border border-white/7 text-xs text-zinc-500">
           {lang === 'vi'
-            ? 'Không tìm thấy ứng dụng khởi động nào phù hợp.'
-            : 'No startup applications found.'}
+            ? 'Không tìm thấy ứng dụng khởi động nào phù hợp'
+            : 'No startup applications found'}
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(420px,1fr))] gap-3">

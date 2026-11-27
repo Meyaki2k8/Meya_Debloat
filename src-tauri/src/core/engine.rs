@@ -13,7 +13,6 @@ use super::backup::{
 };
 use super::hardware::detect_system_info;
 use super::logger::log_entry;
-use super::restore_point::create_system_restore_point;
 use crate::modules::{get_all_modules, is_os_target_compatible, DebloatModule};
 use crate::winapi::appx_helper::{remove_appx_packages_batch, DEFAULT_JUNK_PACKAGES};
 use crate::winapi::process_helper::{run_command_with_timeout, CREATE_NO_WINDOW, ONEDRIVE_TIMEOUT};
@@ -40,7 +39,6 @@ pub struct ExecutionResult {
     pub dry_run: bool,
     pub total_items_processed: usize,
     pub backup_file_created: Option<String>,
-    pub restore_point_created: bool,
     pub message_vi: String,
     pub message_en: String,
 }
@@ -380,27 +378,11 @@ pub fn run_optimization_pipeline(
         ),
     );
 
-    // Bước 2: Tạo điểm khôi phục hệ thống (System Restore Point)
+    // Bước 2: Đọc snapshot & ghi file sao lưu JSON (chỉ snapshot các mục hợp lệ với OS hiện tại)
     emit_progress(
-        15,
-        if dry_run {
-            "[Dry-Run] Mô phỏng tạo điểm khôi phục Windows (System Restore Point)..."
-        } else {
-            "Đang tạo điểm khôi phục hệ thống (System Restore Point)..."
-        },
-        if dry_run {
-            "[Dry-Run] Simulating Windows System Restore Point creation..."
-        } else {
-            "Creating Windows System Restore Point..."
-        },
-    );
-    let restore_point_created = create_system_restore_point("MeyaDebloat_PreOptimization", dry_run);
-
-    // Bước 3: Đọc snapshot & ghi file sao lưu JSON (chỉ snapshot các mục hợp lệ với OS hiện tại)
-    emit_progress(
-        30,
-        "Đang ghi nhận trạng thái gốc của Registry, Dịch vụ & Tác vụ định kỳ...",
-        "Saving Registry, Service & Scheduled Task snapshot to backup JSON...",
+        25,
+        "Đang tạo bản sao lưu cấu hình...",
+        "Creating backup snapshot...",
     );
     let snapshot = capture_system_snapshot(&executable_ids, dry_run, &sys_info.full_build);
     let backup_path = save_backup(&snapshot)
@@ -618,13 +600,13 @@ pub fn run_optimization_pipeline(
     let final_update = ProgressUpdate {
         percentage: 100,
         step_name_vi: if dry_run {
-            "Mô phỏng hoàn tất! Không có thay đổi nào được ghi xuống hệ thống thật."
+            "Mô phỏng hoàn tất! Không có thay đổi nào được ghi xuống hệ thống thật"
         } else {
             "Tối ưu hóa hệ thống hoàn tất thành công!"
         }
         .to_string(),
         step_name_en: if dry_run {
-            "Simulation finished! No real changes were applied to Windows."
+            "Simulation finished! No real changes were applied to Windows"
         } else {
             "Optimization successfully completed!"
         }
@@ -638,51 +620,72 @@ pub fn run_optimization_pipeline(
         &format!("[100%] {}", final_update.step_name_vi),
     );
 
-    let skip_suffix_vi = if skipped_count > 0 {
-        format!(" (đã bỏ qua {} mục không tương thích với {})", skipped_count, sys_info.product_name)
-    } else {
-        String::new()
-    };
-    let skip_suffix_en = if skipped_count > 0 {
-        format!(" (skipped {} items incompatible with {})", skipped_count, sys_info.product_name)
-    } else {
-        String::new()
-    };
+    let (message_vi, message_en) =
+        format_execution_messages(total_items, skipped_count, &sys_info.product_name, dry_run);
 
     Ok(ExecutionResult {
         success: true,
         dry_run,
         total_items_processed: total_items,
         backup_file_created: backup_path,
-        restore_point_created,
-        message_vi: if dry_run {
-            format!(
-                "Chạy thử nghiệm (Dry-Run) thành công cho {} mục{}. Hệ thống của bạn hoàn toàn nguyên vẹn.",
-                total_items, skip_suffix_vi
-            )
-        } else {
-            format!(
-                "Đã áp dụng tối ưu hóa thành công cho {} mục{}. Điểm khôi phục và bản sao lưu đã được lưu.",
-                total_items, skip_suffix_vi
-            )
-        },
-        message_en: if dry_run {
-            format!(
-                "Dry-Run simulation succeeded for {} items{}. Your Windows OS remains 100% untouched.",
-                total_items, skip_suffix_en
-            )
-        } else {
-            format!(
-                "Applied optimization for {} items{}. Restore point and backup were saved.",
-                total_items, skip_suffix_en
-            )
-        },
+        message_vi,
+        message_en,
     })
+}
+
+fn format_execution_messages(
+    total_items: usize,
+    skipped_count: usize,
+    product_name: &str,
+    dry_run: bool,
+) -> (String, String) {
+    let skip_suffix_vi = if skipped_count > 0 {
+        format!(
+            " (đã bỏ qua {} mục không tương thích với {})",
+            skipped_count, product_name
+        )
+    } else {
+        String::new()
+    };
+    let skip_suffix_en = if skipped_count > 0 {
+        format!(
+            " (skipped {} items incompatible with {})",
+            skipped_count, product_name
+        )
+    } else {
+        String::new()
+    };
+
+    let message_vi = if dry_run {
+        format!(
+            "Chạy thử nghiệm (Dry-Run) thành công cho {} mục{}. Hệ thống của bạn hoàn toàn nguyên vẹn",
+            total_items, skip_suffix_vi
+        )
+    } else {
+        format!(
+            "Đã áp dụng tối ưu cho {} mục{} và lưu bản sao lưu cấu hình",
+            total_items, skip_suffix_vi
+        )
+    };
+
+    let message_en = if dry_run {
+        format!(
+            "Dry-Run simulation succeeded for {} items{}. Your Windows OS remains 100% untouched",
+            total_items, skip_suffix_en
+        )
+    } else {
+        format!(
+            "Applied optimization for {} items{} and saved backup snapshot",
+            total_items, skip_suffix_en
+        )
+    };
+
+    (message_vi, message_en)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{filter_items_by_os, find_edge_setup_in_roots};
+    use super::{filter_items_by_os, find_edge_setup_in_roots, format_execution_messages};
     use crate::modules::{get_all_modules, SafetyLevel};
     use std::collections::HashSet;
     use std::fs::{create_dir_all, remove_dir_all, write};
@@ -1015,5 +1018,18 @@ mod tests {
             assert_eq!(plan.executable_ids, split_ids);
             assert!(plan.skipped_ids.is_empty());
         }
+    }
+
+    #[test]
+    fn execution_summary_omits_restore_point_and_trailing_period() {
+        let (vi, en) = format_execution_messages(12, 0, "Windows 11", false);
+        assert_eq!(vi, "Đã áp dụng tối ưu cho 12 mục và lưu bản sao lưu cấu hình");
+        assert_eq!(en, "Applied optimization for 12 items and saved backup snapshot");
+        assert!(!vi.ends_with('.'));
+        assert!(!en.ends_with('.'));
+
+        let (dry_vi, dry_en) = format_execution_messages(5, 1, "Windows 10", true);
+        assert!(!dry_vi.ends_with('.'));
+        assert!(!dry_en.ends_with('.'));
     }
 }

@@ -64,7 +64,6 @@ export interface ExecutionResult {
   dry_run: boolean;
   total_items_processed: number;
   backup_file_created?: string | null;
-  restore_point_created: boolean;
   message_vi: string;
   message_en: string;
 }
