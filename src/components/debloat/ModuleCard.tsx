@@ -1,7 +1,31 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Package, Bot, Cpu, Sliders, Layers, Wrench, ChevronDown } from 'lucide-react';
 import { ToggleSwitch } from '../ui/ToggleSwitch';
-import type { DebloatModule, SafetyLevel, Language, OsFamily, OsTarget } from '../../types';
+import type {
+  DebloatItem,
+  DebloatModule,
+  SafetyLevel,
+  Language,
+  OsFamily,
+  OsTarget,
+} from '../../types';
+
+const SAFETY_PRIORITY: Record<SafetyLevel, number> = {
+  Recommended: 0,
+  Safe: 1,
+  Optional: 2,
+};
+
+const getItemSortTier = (item: DebloatItem, currentOsFamily: OsFamily): number => {
+  const isCompatible = item.os_target === 'all' || item.os_target === currentOsFamily;
+  if (!isCompatible) {
+    return 30 + (item.default_enabled ? 0 : 10) + (SAFETY_PRIORITY[item.safety_level] ?? 2);
+  }
+  if (item.default_enabled) {
+    return SAFETY_PRIORITY[item.safety_level] ?? 2;
+  }
+  return 10 + (SAFETY_PRIORITY[item.safety_level] ?? 2);
+};
 
 interface ModuleCardProps {
   module: DebloatModule;
@@ -87,7 +111,16 @@ export const ModuleCard: React.FC<ModuleCardProps> = ({
     );
   };
 
-  const filteredItems = module.items.filter((item) => {
+  const sortedItems = useMemo(
+    () =>
+      [...module.items].sort(
+        (a, b) =>
+          getItemSortTier(a, currentOsFamily) - getItemSortTier(b, currentOsFamily)
+      ),
+    [module.items, currentOsFamily]
+  );
+
+  const filteredItems = sortedItems.filter((item) => {
     if (!searchFilter.trim()) return true;
     const q = searchFilter.toLowerCase();
     return (

@@ -59,10 +59,7 @@ pub struct CleanResult {
     pub message_en: String,
 }
 
-fn is_safe_real_dir(path: &Path) -> bool {
-    let Ok(meta) = symlink_metadata(path) else {
-        return false;
-    };
+fn is_safe_real_dir_meta(meta: &std::fs::Metadata) -> bool {
     if !meta.is_dir() || meta.file_type().is_symlink() {
         return false;
     }
@@ -75,6 +72,13 @@ fn is_safe_real_dir(path: &Path) -> bool {
         }
     }
     true
+}
+
+fn is_safe_real_dir(path: &Path) -> bool {
+    let Ok(meta) = symlink_metadata(path) else {
+        return false;
+    };
+    is_safe_real_dir_meta(&meta)
 }
 
 fn is_safe_real_file(meta: &std::fs::Metadata) -> bool {
@@ -130,13 +134,9 @@ fn push_unique_dir(targets: &mut Vec<PathBuf>, seen: &mut HashSet<String>, candi
 
 /// Quét kích thước và số file bên trong một thư mục bằng std::fs thuần
 /// Tự động bỏ qua symlink/junction, lỗi truy cập hoặc file bị khóa
-fn scan_directory(dir: &Path) -> (u64, usize) {
+fn scan_directory_inner(dir: &Path) -> (u64, usize) {
     let mut total_size = 0u64;
     let mut file_count = 0usize;
-
-    if !is_safe_real_dir(dir) {
-        return (0, 0);
-    }
 
     if let Ok(entries) = read_dir(dir) {
         for entry in entries.flatten() {
@@ -145,8 +145,8 @@ fn scan_directory(dir: &Path) -> (u64, usize) {
                 if is_safe_real_file(&meta) {
                     total_size += meta.len();
                     file_count += 1;
-                } else if is_safe_real_dir(&path) {
-                    let (sub_size, sub_count) = scan_directory(&path);
+                } else if is_safe_real_dir_meta(&meta) {
+                    let (sub_size, sub_count) = scan_directory_inner(&path);
                     total_size += sub_size;
                     file_count += sub_count;
                 }
@@ -155,6 +155,14 @@ fn scan_directory(dir: &Path) -> (u64, usize) {
     }
 
     (total_size, file_count)
+}
+
+fn scan_directory(dir: &Path) -> (u64, usize) {
+    if !is_safe_real_dir(dir) {
+        return (0, 0);
+    }
+
+    scan_directory_inner(dir)
 }
 
 /// Quét các file khớp pattern trong thư mục (ví dụ thumbcache_*.db)
@@ -654,14 +662,10 @@ pub fn scan_all_cleaner_categories() -> Vec<CleanerCategory> {
 }
 
 /// Xóa nội dung bên trong một thư mục đệ quy, bỏ qua file đang khóa và symlink/junction
-fn delete_contents_inside_dir(dir: &Path, dry_run: bool) -> (u64, usize, usize) {
+fn delete_contents_inside_dir_inner(dir: &Path, dry_run: bool) -> (u64, usize, usize) {
     let mut bytes_freed = 0u64;
     let mut files_deleted = 0usize;
     let mut failed = 0usize;
-
-    if !is_safe_real_dir(dir) {
-        return (0, 0, 0);
-    }
 
     if let Ok(entries) = read_dir(dir) {
         for entry in entries.flatten() {
@@ -683,9 +687,9 @@ fn delete_contents_inside_dir(dir: &Path, dry_run: bool) -> (u64, usize, usize) 
                             }
                         }
                     }
-                } else if is_safe_real_dir(&path) {
+                } else if is_safe_real_dir_meta(&meta) {
                     let (sub_bytes, sub_files, sub_failed) =
-                        delete_contents_inside_dir(&path, dry_run);
+                        delete_contents_inside_dir_inner(&path, dry_run);
                     bytes_freed += sub_bytes;
                     files_deleted += sub_files;
                     failed += sub_failed;
@@ -700,6 +704,14 @@ fn delete_contents_inside_dir(dir: &Path, dry_run: bool) -> (u64, usize, usize) 
     }
 
     (bytes_freed, files_deleted, failed)
+}
+
+fn delete_contents_inside_dir(dir: &Path, dry_run: bool) -> (u64, usize, usize) {
+    if !is_safe_real_dir(dir) {
+        return (0, 0, 0);
+    }
+
+    delete_contents_inside_dir_inner(dir, dry_run)
 }
 
 /// Xóa file thumbnail có tiền tố đặc biệt

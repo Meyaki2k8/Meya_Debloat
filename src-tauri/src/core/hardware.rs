@@ -3,7 +3,7 @@ use sysinfo::{DiskKind, Disks, System};
 use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ};
 use winreg::RegKey;
 
-use crate::modules::{get_all_modules, is_os_target_compatible};
+use crate::modules::{get_all_modules, is_os_target_compatible, SafetyLevel};
 
 #[repr(C)]
 struct SystemPowerStatus {
@@ -120,8 +120,8 @@ pub fn detect_system_info() -> SystemInfo {
         build_number.clone()
     };
 
-    // 2. Total RAM via sysinfo
-    let mut sys = System::new_all();
+    // 2. Total RAM via sysinfo (chỉ nạp thông tin bộ nhớ để tránh quét process trên CPU yếu)
+    let mut sys = System::new();
     sys.refresh_memory();
     let total_bytes = sys.total_memory();
     let ram_gb = ((total_bytes as f64) / (1024.0 * 1024.0 * 1024.0)).round() as u32;
@@ -215,9 +215,7 @@ pub fn compute_recommended_preset(
             if !is_os_target_compatible(&item.os_target, os_family) {
                 continue;
             }
-            if item.default_enabled
-                || (item.id == "svc_disable_sysmain" && disable_sysmain_recommended)
-            {
+            if item.default_enabled && item.safety_level != SafetyLevel::Optional {
                 recommended_item_ids.push(item.id);
             }
         }
@@ -225,24 +223,24 @@ pub fn compute_recommended_preset(
 
     let explanation_vi = if disable_sysmain_recommended {
         format!(
-            "Hệ thống dùng ổ {} với {}GB RAM. Khuyến nghị tắt dịch vụ nạp sẵn ứng dụng và các tác vụ nền để tối ưu bộ nhớ",
+            "Hệ thống dùng ổ {} với {}GB RAM. Preset Khuyên dùng bật toàn bộ tối ưu an toàn tương thích Windows và giữ dịch vụ nạp sẵn ứng dụng ở chế độ tùy chọn",
             drive_type, ram_gb
         )
     } else {
         format!(
-            "Hệ thống dùng ổ {} với {}GB RAM. Giữ nguyên dịch vụ nạp sẵn ứng dụng và tập trung dọn tác vụ nền, ứng dụng rác",
+            "Hệ thống dùng ổ {} với {}GB RAM. Preset Khuyên dùng bật toàn bộ tối ưu an toàn tương thích Windows và giữ nguyên dịch vụ nạp sẵn ứng dụng",
             drive_type, ram_gb
         )
     };
 
     let explanation_en = if disable_sysmain_recommended {
         format!(
-            "System uses an {} drive with {}GB RAM. Recommended to disable app preloading and background tasks to free memory",
+            "System uses an {} drive with {}GB RAM. Recommended preset enables all OS-compatible safe optimizations while keeping app preloading optional",
             drive_type, ram_gb
         )
     } else {
         format!(
-            "System uses an {} drive with {}GB RAM. Keeps app preloading enabled while cleaning background tasks and bloatware",
+            "System uses an {} drive with {}GB RAM. Recommended preset enables all OS-compatible safe optimizations while keeping app preloading enabled",
             drive_type, ram_gb
         )
     };
@@ -260,6 +258,8 @@ pub fn compute_recommended_preset(
 #[cfg(test)]
 mod tests {
     use super::{compute_recommended_preset, resolve_os_from_build};
+    use crate::modules::{get_all_modules, is_os_target_compatible, SafetyLevel};
+    use std::collections::{HashMap, HashSet};
 
     #[test]
     fn detects_windows_10_and_11_strictly_from_build_number() {
@@ -270,55 +270,100 @@ mod tests {
     }
 
     #[test]
-    fn recommended_preset_filters_items_by_os_family() {
+    fn recommended_preset_filters_items_by_os_family_and_excludes_optional() {
+        let modules = get_all_modules();
+        let item_map: HashMap<String, _> = modules
+            .into_iter()
+            .flat_map(|m| m.items.into_iter())
+            .map(|item| (item.id.clone(), item))
+            .collect();
+
+        for (os_family, ram_gb, drive_type) in [
+            ("win10", 16, "SSD"),
+            ("win10", 32, "HDD"),
+            ("win11", 16, "SSD"),
+            ("win11", 32, "HDD"),
+        ] {
+            let preset = compute_recommended_preset(os_family, "Pro", ram_gb, drive_type, "Desktop");
+            let selected_set: HashSet<&str> = preset
+                .recommended_item_ids
+                .iter()
+                .map(String::as_str)
+                .collect();
+
+            assert_eq!(
+                selected_set.len(),
+                preset.recommended_item_ids.len(),
+                "Recommended preset for {} ({}GB {}) contains duplicate IDs",
+                os_family,
+                ram_gb,
+                drive_type
+            );
+
+            // 1. Mọi mục trong preset phải tồn tại, tương thích OS, default_enabled=true và không phải Optional
+            for id in &preset.recommended_item_ids {
+                let item = item_map
+                    .get(id)
+                    .unwrap_or_else(|| panic!("Unknown recommended item '{}'", id));
+                assert!(
+                    is_os_target_compatible(&item.os_target, os_family),
+                    "Incompatible item '{}' leaked into {} recommended preset",
+                    id,
+                    os_family
+                );
+                assert!(
+                    item.default_enabled,
+                    "Non-default item '{}' leaked into {} recommended preset",
+                    id,
+                    os_family
+                );
+                assert_ne!(
+                    item.safety_level,
+                    SafetyLevel::Optional,
+                    "Optional item '{}' leaked into {} recommended preset",
+                    id,
+                    os_family
+                );
+            }
+
+            // 2. Đầy đủ toàn bộ các mục tương thích OS có default_enabled=true (nhóm Recommended & Safe)
+            for item in item_map.values() {
+                let expected = is_os_target_compatible(&item.os_target, os_family)
+                    && item.default_enabled
+                    && item.safety_level != SafetyLevel::Optional;
+                assert_eq!(
+                    selected_set.contains(item.id.as_str()),
+                    expected,
+                    "Mismatch for item '{}' on {} ({}GB {})",
+                    item.id,
+                    os_family,
+                    ram_gb,
+                    drive_type
+                );
+            }
+
+            assert!(!selected_set.contains("svc_disable_sysmain"));
+            assert!(!selected_set.contains("svc_disable_wsearch"));
+            assert!(!selected_set.contains("svc_disable_remote_registry"));
+            assert!(!selected_set.contains("privacy_location_services"));
+            assert!(!selected_set.contains("privacy_find_my_device"));
+            assert!(!selected_set.contains("sys_disable_setting_sync"));
+            assert!(!selected_set.contains("sys_wu_exclude_drivers"));
+            assert!(!selected_set.contains("oem_edge_debloat"));
+            assert!(!selected_set.contains("oem_edge_uninstall"));
+        }
+
         let win10 = compute_recommended_preset("win10", "Pro", 16, "SSD", "Desktop");
         assert!(win10.recommended_item_ids.contains(&"ui_win10_taskbar_cleanup".to_string()));
         assert!(win10.recommended_item_ids.contains(&"ui_win10_hide_3d_objects".to_string()));
-        assert!(win10.recommended_item_ids.contains(&"sys_disable_startup_delay".to_string()));
-        assert!(win10.recommended_item_ids.contains(&"privacy_advertising_id".to_string()));
-        assert!(win10.recommended_item_ids.contains(&"privacy_input_speech".to_string()));
-        assert!(win10.recommended_item_ids.contains(&"privacy_feedback_prompts".to_string()));
-        assert!(win10.recommended_item_ids.contains(&"privacy_background_apps".to_string()));
-        assert!(win10.recommended_item_ids.contains(&"sys_disable_wifi_sense".to_string()));
-        assert!(win10.recommended_item_ids.contains(&"ui_explorer_open_this_pc".to_string()));
-        assert!(win10.recommended_item_ids.contains(&"sys_disable_mouse_acceleration".to_string()));
-        assert!(win10.recommended_item_ids.contains(&"sys_disable_fast_startup".to_string()));
-        assert!(!win10.recommended_item_ids.contains(&"oem_edge_debloat".to_string()));
-        assert!(!win10.recommended_item_ids.contains(&"oem_chrome_debloat".to_string()));
-        assert!(!win10.recommended_item_ids.contains(&"oem_firefox_debloat".to_string()));
-        assert!(!win10.recommended_item_ids.contains(&"oem_brave_debloat".to_string()));
-        assert!(!win10.recommended_item_ids.contains(&"privacy_location_services".to_string()));
-        assert!(!win10.recommended_item_ids.contains(&"privacy_find_my_device".to_string()));
-        assert!(!win10.recommended_item_ids.contains(&"svc_disable_remote_registry".to_string()));
-        assert!(!win10.recommended_item_ids.contains(&"sys_disable_setting_sync".to_string()));
         assert!(!win10.recommended_item_ids.contains(&"ai_disable_recall".to_string()));
         assert!(!win10.recommended_item_ids.contains(&"ui_taskbar_end_task".to_string()));
-        assert!(!win10.recommended_item_ids.contains(&"oem_edge_uninstall".to_string()));
         assert!(!win10.recommended_item_ids.contains(&"ui_hide_start_view_category".to_string()));
 
         let win11 = compute_recommended_preset("win11", "Pro", 16, "SSD", "Desktop");
         assert!(win11.recommended_item_ids.contains(&"ai_disable_recall".to_string()));
         assert!(win11.recommended_item_ids.contains(&"ui_taskbar_end_task".to_string()));
-        assert!(win11.recommended_item_ids.contains(&"sys_disable_startup_delay".to_string()));
-        assert!(win11.recommended_item_ids.contains(&"sys_disable_mouse_acceleration".to_string()));
-        assert!(win11.recommended_item_ids.contains(&"sys_disable_fast_startup".to_string()));
-        assert!(win11.recommended_item_ids.contains(&"privacy_advertising_id".to_string()));
-        assert!(win11.recommended_item_ids.contains(&"privacy_input_speech".to_string()));
-        assert!(win11.recommended_item_ids.contains(&"privacy_feedback_prompts".to_string()));
-        assert!(win11.recommended_item_ids.contains(&"privacy_background_apps".to_string()));
-        assert!(win11.recommended_item_ids.contains(&"sys_disable_wifi_sense".to_string()));
-        assert!(win11.recommended_item_ids.contains(&"ui_explorer_open_this_pc".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"oem_edge_debloat".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"oem_chrome_debloat".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"oem_firefox_debloat".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"oem_brave_debloat".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"privacy_location_services".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"privacy_find_my_device".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"svc_disable_remote_registry".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"sys_disable_setting_sync".to_string()));
         assert!(!win11.recommended_item_ids.contains(&"ui_win10_taskbar_cleanup".to_string()));
         assert!(!win11.recommended_item_ids.contains(&"ui_win10_hide_3d_objects".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"oem_edge_uninstall".to_string()));
-        assert!(!win11.recommended_item_ids.contains(&"ui_hide_start_view_category".to_string()));
     }
 }

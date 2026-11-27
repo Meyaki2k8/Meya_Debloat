@@ -99,7 +99,6 @@ export const AppsView: React.FC<AppsViewProps> = ({
   const [hasLoadedWin32, setHasLoadedWin32] = useState(false);
   const [isLoadingWin32, setIsLoadingWin32] = useState(false);
   const [win32Search, setWin32Search] = useState('');
-  const [showSystemRuntimes, setShowSystemRuntimes] = useState(false);
   const [uninstallingId, setUninstallingId] = useState<string | null>(null);
   const [win32Feedback, setWin32Feedback] = useState<{
     type: 'info' | 'error';
@@ -276,21 +275,13 @@ export const AppsView: React.FC<AppsViewProps> = ({
   const visibleWin32Apps = useMemo(() => {
     const q = win32Search.trim().toLowerCase();
     return win32Apps.filter((app) => {
-      if (!showSystemRuntimes && app.is_system_runtime) {
-        return false;
-      }
       if (!q) return true;
       return (
         app.name.toLowerCase().includes(q) ||
         (app.publisher?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [win32Apps, win32Search, showSystemRuntimes]);
-
-  const hiddenRuntimeCount = useMemo(
-    () => win32Apps.filter((app) => app.is_system_runtime).length,
-    [win32Apps]
-  );
+  }, [win32Apps, win32Search]);
 
   const activeModeIndex = MODE_OPTIONS.findIndex((m) => m.id === activeMode);
   const canInstall =
@@ -591,7 +582,7 @@ export const AppsView: React.FC<AppsViewProps> = ({
 
         {activeMode === 'win32' && (
           <div className="space-y-5">
-            {/* Toolbar: Search + Count + System Runtime Filter + Refresh */}
+            {/* Toolbar: Search + Count + Refresh */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="relative w-64">
@@ -624,29 +615,6 @@ export const AppsView: React.FC<AppsViewProps> = ({
                     ? `${visibleWin32Apps.length} phần mềm`
                     : `${visibleWin32Apps.length} apps`}
                 </span>
-
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={showSystemRuntimes}
-                  onClick={() => setShowSystemRuntimes((prev) => !prev)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium bg-white/4 hover:bg-white/7 text-zinc-300 hover:text-white border border-white/8 cursor-pointer motion-interactive select-none"
-                >
-                  <span
-                    className={`w-4 h-4 rounded border flex items-center justify-center motion-interactive ${
-                      showSystemRuntimes
-                        ? 'bg-sky-500 border-sky-400 text-white'
-                        : 'border-white/20 bg-white/4'
-                    }`}
-                  >
-                    {showSystemRuntimes && <Check className="w-3 h-3 stroke-[2.5]" />}
-                  </span>
-                  <span>
-                    {lang === 'vi'
-                      ? `Hiện thành phần hệ thống (${hiddenRuntimeCount})`
-                      : `Show System Runtimes (${hiddenRuntimeCount})`}
-                  </span>
-                </button>
               </div>
 
               <button

@@ -33,7 +33,9 @@
     "targets": "all",
     "publisher": "Meya",
     "copyright": "Copyright (c) 2026 Meya",
-    "shortDescription": "Modern Windows 11 optimization and debloat utility",
+    "category": "Utility",
+    "shortDescription": "Modern Windows 10 & Windows 11 optimization and debloat utility",
+    "longDescription": "Meya Debloat is a safe, reversible Windows 10 and Windows 11 optimization, telemetry reduction, app management, and system cleanup utility built with native Windows APIs",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

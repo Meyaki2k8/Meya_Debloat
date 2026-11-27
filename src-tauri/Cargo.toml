@@ -41,9 +41,9 @@ windows = { version = "0.62.2", features = [
 [profile.release]
 panic = "abort"
 codegen-units = 1
-lto = true
-opt-level = "s"
-strip = "debuginfo"
+lto = "thin"
+opt-level = 3
+strip = "symbols"
 
 [profile.dev]
 debug = 0

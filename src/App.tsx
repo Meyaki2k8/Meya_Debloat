@@ -39,6 +39,23 @@ import {
 
 const SIDEBAR_SCRUB_THRESHOLD_PX = 5;
 
+const MINIMAL_PRESET_IDS: readonly string[] = [
+  'appx_cloud_content_block',
+  'oem_block_accessory_bloat',
+  'task_telemetry_appraiser',
+  'task_ceip_consolidator',
+  'task_disk_diagnostic',
+  'task_feedback_dmclient',
+  'privacy_activity_history',
+  'privacy_ads_suggestions',
+  'privacy_advertising_id',
+  'privacy_input_speech',
+  'privacy_feedback_prompts',
+  'svc_disable_wersvc',
+  'ui_disable_lockscreen_ads',
+  'ui_hide_settings_home',
+];
+
 type TabAnimMode = 'initial' | 'soft-enter' | 'scrub' | 'none';
 type SubPanelAnimMode = 'none' | 'slide-up' | 'scrub';
 
@@ -574,38 +591,44 @@ export function App() {
 
     const init = async () => {
       try {
-        const admin = await invoke<boolean>('is_admin');
+        const [admin, info, mods, isDry] = await Promise.all([
+          invoke<boolean>('is_admin'),
+          invoke<SystemInfo>('get_system_info'),
+          invoke<DebloatModule[]>('get_modules'),
+          invoke<boolean>('get_dry_run_status'),
+        ]);
+
         setIsAdmin(admin);
         if (!admin) {
           setIsAdminModalOpen(true);
         }
-
-        const info = await invoke<SystemInfo>('get_system_info');
         setSystemInfo(info);
-
-        const mods = await invoke<DebloatModule[]>('get_modules');
         setModules(mods);
-
-        const isDry = await invoke<boolean>('get_dry_run_status');
         setDryRun(isDry);
 
         const detectedOs: OsFamily = info.os_family ?? 'win11';
-        const compatibleIds = new Set<string>();
+        const defaultCompatibleIds = new Set<string>();
         for (const m of mods) {
           for (const item of m.items) {
-            if (item.os_target === 'all' || item.os_target === detectedOs) {
-              compatibleIds.add(item.id);
+            if (
+              (item.os_target === 'all' || item.os_target === detectedOs) &&
+              item.default_enabled &&
+              item.safety_level !== 'Optional'
+            ) {
+              defaultCompatibleIds.add(item.id);
             }
           }
         }
 
-        if (info && info.recommended_preset) {
+        if (info?.recommended_preset?.recommended_item_ids?.length) {
           const recIds = new Set(
             info.recommended_preset.recommended_item_ids.filter((id) =>
-              compatibleIds.has(id)
+              defaultCompatibleIds.has(id)
             )
           );
           setSelectedIds(recIds);
+        } else {
+          setSelectedIds(defaultCompatibleIds);
         }
 
         unlistenProgress = await listen<ProgressUpdate>('optimization_progress', (event) => {
@@ -731,32 +754,38 @@ export function App() {
     [currentOsFamily]
   );
 
+  const recommendedItemIds = useMemo(() => {
+    const allowed = new Set<string>();
+    const nonOptionalDefaultIds = new Set<string>();
+    for (const m of modules) {
+      for (const item of m.items) {
+        if (
+          isItemCompatible(item) &&
+          item.default_enabled &&
+          item.safety_level !== 'Optional'
+        ) {
+          nonOptionalDefaultIds.add(item.id);
+        }
+      }
+    }
+    if (systemInfo?.recommended_preset?.recommended_item_ids?.length) {
+      for (const id of systemInfo.recommended_preset.recommended_item_ids) {
+        if (nonOptionalDefaultIds.has(id)) {
+          allowed.add(id);
+        }
+      }
+    }
+    return allowed.size > 0 ? allowed : nonOptionalDefaultIds;
+  }, [modules, systemInfo, isItemCompatible]);
+
   // Preset Handlers
   const applyRecommendedPreset = () => {
-    if (systemInfo?.recommended_preset) {
-      const rec = new Set(
-        systemInfo.recommended_preset.recommended_item_ids.filter((id) =>
-          compatibleItemIds.has(id)
-        )
-      );
-      setSelectedIds(rec);
-      setPresetMode('recommended');
-    }
+    setSelectedIds(new Set(recommendedItemIds));
+    setPresetMode('recommended');
   };
 
   const applyMinimalPreset = () => {
-    const minimalIds = [
-      'appx_consumer_junk',
-      'appx_cloud_content_block',
-      'ai_disable_recall',
-      'ai_service_fabric_manual',
-      'task_telemetry_appraiser',
-      'privacy_activity_history',
-      'ui_disable_lockscreen_ads',
-      'ui_disable_bing_search',
-      'ui_disable_widgets',
-      'ui_win10_taskbar_cleanup',
-    ].filter((id) => compatibleItemIds.has(id));
+    const minimalIds = MINIMAL_PRESET_IDS.filter((id) => compatibleItemIds.has(id));
     setSelectedIds(new Set(minimalIds));
     setPresetMode('minimal');
   };
