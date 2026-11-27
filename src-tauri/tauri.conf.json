@@ -19,6 +19,7 @@
         "minHeight": 680,
         "center": true,
         "resizable": true,
+        "maximized": true,
         "fullscreen": false,
         "decorations": false,
         "visible": false

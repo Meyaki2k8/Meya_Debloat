@@ -38,6 +38,19 @@ import {
 } from 'lucide-react';
 
 const SIDEBAR_SCRUB_THRESHOLD_PX = 5;
+const LANGUAGE_STORAGE_KEY = 'meya-debloat-lang';
+
+const getInitialLanguage = (): Language => {
+  try {
+    const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    if (saved === 'vi' || saved === 'en') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  return 'en';
+};
 
 const MINIMAL_PRESET_IDS: readonly string[] = [
   'appx_cloud_content_block',
@@ -516,7 +529,7 @@ const DebloatSidebar: React.FC<DebloatSidebarProps> = ({
 };
 
 export function App() {
-  const [lang, setLang] = useState<Language>('vi');
+  const [lang, setLang] = useState<Language>(getInitialLanguage);
   const [currentTab, setCurrentTab] = useState<NavigationTab>('debloat');
   const [mountedTabs, setMountedTabs] = useState<Set<NavigationTab>>(
     () => new Set(['debloat'])
@@ -551,6 +564,15 @@ export function App() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const mainContentRef = useRef<HTMLElement>(null);
   const isInitialLangMount = useRef(true);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    } catch {
+      // Ignore storage access errors in restricted environments
+    }
+  }, [lang]);
 
   useEffect(() => {
     if (isInitialLangMount.current) {

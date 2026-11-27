@@ -18,17 +18,26 @@ export const TitleBar: React.FC<TitleBarProps> = ({ lang, onToggleLang }) => {
     const syncMaximized = async () => {
       try {
         const win = getCurrentWindow();
-        const max = await win.isMaximized();
-        if (active) setIsMaximized(max);
+        const syncState = async () => {
+          const current = await win.isMaximized();
+          if (active) setIsMaximized(current);
+        };
 
-        unlisten = await win.onResized(async () => {
+        const unlistenFn = await win.onResized(async () => {
           try {
-            const current = await win.isMaximized();
-            if (active) setIsMaximized(current);
+            await syncState();
           } catch {
             // Ignore in browser preview
           }
         });
+
+        if (!active) {
+          unlistenFn();
+          return;
+        }
+        unlisten = unlistenFn;
+
+        await syncState();
       } catch {
         // Ignore in browser preview
       }
