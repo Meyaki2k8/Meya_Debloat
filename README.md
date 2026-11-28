@@ -19,7 +19,6 @@
   </p>
 
   <br />
-  <img src="assets/preview.png" alt="Meya Debloat Interface" width="100%" />
 </div>
 
 ---
