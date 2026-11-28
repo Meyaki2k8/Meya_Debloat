@@ -1,6 +1,5 @@
 <div align="center">
   <img <img src="public/meya-logo.png"
-  <h1>Meya Debloat</h1>
   <p><strong>Native Windows 10 & 11 debloater, cleaner, and app manager in a single 5.88 MB portable executable.</strong></p>
   <p>Zero PowerShell scripts. Zero background installers. Full one-click rollback.</p>
 
